@@ -20,6 +20,8 @@ MARKETPLACE_ROOT_CATEGORY_ID=Root category for products to sell on the marketpla
 MARKETPLACE_VERSIONS_CATEGORY_ID=Category for the widget "Version" on the home page of the marketplace website
 MARKETPLACE_SPECIAL_CATEGORY_ID=Category for the widget "Promotions" on the home page of the marketplace website
 MARKETPLACE_DELAY_FOR_NEW=Maximum age (in days) for a product to be visible into the "New products" section
+MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS=Maximum number of new modules on 7 days
+MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS_HELP=Maximum number of new modules a seller can submit during the last 7 days (based on the creation date of the modules). The update of existing modules is not limited. 0 = no limit.
 MARKETPLACE_PROSPECTCUSTOMER_ID=Category for all prospects or customers created from the marketplace website
 MARKETPLACE_VENDOR_ID=Category for all vendors selling products on the marketplace website
 MARKETPLACE_URL_FOR_LOGO=URL for the logo of the marketplace
@@ -74,6 +76,7 @@ DescriptionAndNote=Description and Note
 keywords=Keywords
 moduleProductName=Module/product name
 checkRulesBeforeSubmit=Before submitting a module, make sure it complies with <a href="%s" target="_blank">validation rules</a>
+quotaOfNewModulesReached=You have reached the quota of new modules you can submit (%s per period of 7 days). Please try again later. The update of your existing modules is not limited.
 status=Status
 minVersion=Min version
 maxVersion=Max version
@@ -396,6 +399,8 @@ ForkOfProductId=This module has been detected as a fork of product ID %s (no fin
 LawViolationAlert=This module seems to violate a law or some terms of use (no financial gain can be made for such modules)
 DateStopEarning=Date stop earning
 ToStopAllEarningAfterAGivenDate=To stop earnings after a given date
+NbOfSanctionDeactivations=Number of deactivations for sanction
+NbOfSanctionDeactivationsHelp=Number of times the module was disabled as a sanction for not respecting the rules. After 3 deactivations for sanction, the module is permanently disabled or its price is forced to zero.
 ModulesPendingValidation=Modules pending validation
 MarketPlaceSetupValidation=Validation
 MarketPlaceValidationMailHelp=Email templates sent to the seller. Available variables:
