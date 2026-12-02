@@ -1,0 +1,119 @@
+---
+# Ansible playbook to update the production of the Dolibarr foundation repository.
+# It runs a "git pull" with the user "dolibarr" into the directory
+# ~/asso.dolibarr.org/dolibarr_foundation (relative to the home of this user) of the target host.
+# The repository is read-only by default, so a "chmod -R u+w" is done on it as root before the pull
+# (the rights are restored by another script).
+#
+# It is called by the wrapper desktop_update_marketplace.sh, but it can also be run directly:
+#   ansible-playbook -i "myname.mydomain.com," desktop_update_marketplace.yml
+#   ansible-playbook -i "myname.mydomain.com," desktop_update_marketplace.yml --check   (only show the commits to pull)
+# The SSH user must be root or be allowed to become root and dol_git_user with sudo.
+#
+# Variables that can be overwritten with -e "name=value":
+#   dol_git_user       Unix user owning the git repository (default: dolibarr)
+#   dol_repo_dir       Directory of the git repository ("~" is the home of dol_git_user, since it is resolved as this user)
+#   dol_git_pull_args  Options of the git pull command (default: --ff-only)
+
+- name: Update the production of dolibarr_foundation with a git pull
+  hosts: all
+  gather_facts: false
+  become: true
+  become_user: "{{ dol_git_user }}"
+  vars:
+    dol_git_user: dolibarr
+    dol_repo_dir: "~/asso.dolibarr.org/dolibarr_foundation"
+    dol_git_pull_args: --ff-only
+  environment:
+    # Force english output of git and never wait for a credential prompt
+    LC_ALL: C
+    GIT_TERMINAL_PROMPT: "0"
+
+  tasks:
+    - name: Check that the directory is a git repository
+      ansible.builtin.stat:
+        path: "{{ dol_repo_dir }}/.git"
+      register: dol_git_dir
+
+    - name: Stop if the directory is not a git repository
+      ansible.builtin.fail:
+        msg: "{{ dol_repo_dir }} is not a git repository on {{ inventory_hostname }}"
+      when: not dol_git_dir.stat.exists
+
+    # The stat module returns the path with "~" expanded for dol_git_user, so it can be used by tasks run as root
+    - name: Get the absolute path of the repository
+      ansible.builtin.set_fact:
+        dol_repo_abs_dir: "{{ dol_git_dir.stat.path | dirname }}"
+
+    # Done also in check mode, because the "git fetch" of the check mode needs to write into .git
+    - name: Make the repository writable by its owner (as root)
+      ansible.builtin.command:
+        cmd: chmod -R u+w {{ dol_repo_abs_dir | quote }}
+      become_user: root
+      changed_when: true
+      check_mode: false
+
+    - name: Get the revision before the update
+      ansible.builtin.command:
+        cmd: git rev-parse HEAD
+        chdir: "{{ dol_repo_abs_dir }}"
+      register: dol_rev_before
+      changed_when: false
+      check_mode: false
+
+    # Dry run (--check): fetch and list the commits that would be pulled, without changing the working tree
+    - name: Fetch the remote (check mode only)
+      ansible.builtin.command:
+        cmd: git fetch --quiet
+        chdir: "{{ dol_repo_abs_dir }}"
+      changed_when: false
+      check_mode: false
+      when: ansible_check_mode
+
+    - name: Get the list of commits that would be pulled (check mode only)
+      ansible.builtin.command:
+        cmd: git log --oneline --no-decorate HEAD..@{upstream}
+        chdir: "{{ dol_repo_abs_dir }}"
+      register: dol_git_pending
+      changed_when: false
+      check_mode: false
+      when: ansible_check_mode
+
+    - name: Show the commits that would be pulled (check mode only)
+      ansible.builtin.debug:
+        msg: "{{ dol_git_pending.stdout_lines if dol_git_pending.stdout_lines else ['Already up to date'] }}"
+      when: ansible_check_mode
+
+    - name: Run git pull
+      ansible.builtin.command:
+        cmd: "git pull {{ dol_git_pull_args }}"
+        chdir: "{{ dol_repo_abs_dir }}"
+      register: dol_git_pull
+      changed_when: dol_git_pull.stdout is not search('Already up.to.date')
+      when: not ansible_check_mode
+
+    - name: Get the revision after the update
+      ansible.builtin.command:
+        cmd: git rev-parse HEAD
+        chdir: "{{ dol_repo_abs_dir }}"
+      register: dol_rev_after
+      changed_when: false
+      check_mode: false
+
+    - name: Get the list of pulled commits
+      ansible.builtin.command:
+        cmd: "git log --oneline --no-decorate {{ dol_rev_before.stdout }}..{{ dol_rev_after.stdout }}"
+        chdir: "{{ dol_repo_abs_dir }}"
+      register: dol_git_log
+      changed_when: false
+      check_mode: false
+      when: dol_rev_before.stdout != dol_rev_after.stdout
+
+    - name: Show the result of the update
+      ansible.builtin.debug:
+        msg:
+          - "Revision before: {{ dol_rev_before.stdout }}"
+          - "Revision after:  {{ dol_rev_after.stdout }}"
+          - "Pulled commits: {{ dol_git_log.stdout_lines | default([]) | length }}"
+          - "{{ dol_git_log.stdout_lines | default([]) }}"
+      when: not ansible_check_mode

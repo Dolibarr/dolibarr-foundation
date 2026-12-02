@@ -22,6 +22,7 @@ JSON response format of an automated check (one response per section, see the ex
 - `summary`: number of checks per level.
 - `data`: values extracted by the tool, specific to each section.
 - `checks`: one entry per ID of the tables below, all the rules of the section must be present. Each entry contains `id`, `label` (English), `level` (`ok`, `warning`, `error`, `manual` = the tool cannot conclude and a human review is required, `na` = not applicable), `detail` (short info), `reason` (English text proposed to the seller, empty if `ok` or `na`) and `evidence` (optional: field, file, line or excerpt that justifies the result).
+- Any anomaly noticed that is not covered by a rule of the section must be reported into the dedicated rule *Other* of the section (`F99`, `I99` or `C99`), with one `evidence` item per anomaly. Its `level` is the most severe level of these anomalies (`ok` if no anomaly was found).
 
 
 ## 1. Module page content
@@ -41,13 +42,15 @@ JSON response format of an automated check (one response per section, see the ex
 | F14 | Validity duration | Validity duration filled in (0 = lifetime access). | Auto blocking | `CheckValidity` |
 | F15 | Seller linked | Exactly one seller linked to the module (none = blocking, several = warning). | Auto blocking / warning | `CheckSeller` |
 | F16 | Seller email | The linked seller has an email address. | Auto blocking | `CheckSellerEmail` |
-| F18 | Allowed external links | Links only in the long description, 10 at most. Exclusively allowed targets: demo site, documentation or tutorial, contact page, home page of the company, forum, bug tracker or feature requests, contact email, social network, download of a complementary component that cannot be separated from the product, source code of the module. The target of a link must not contain any link to buy the module out of DoliStore. | Manual | ToU S3-B |
-| F19 | Forbidden external links | No link to the same downloadable file outside DoliStore, nor to another shop or page selling the module (or other Dolibarr modules), nor to a 404 or error page, nor to a product or service that can be separated from the module. An inseparable complementary product sold on DoliStore must be linked through its DoliStore page. | Auto blocking | ToU S3-B |
+| F18 | Allowed external links | Links only in the long description, 10 at most. Exclusively allowed targets: demo site, documentation or tutorial, contact page, home page of the company, forum, bug tracker or feature requests, contact email, social network, download of a complementary component that cannot be separated from the product, source code of the module. | Manual | ToU S3-B |
+| F19 | Forbidden external links | No link to the same downloadable file outside DoliStore, nor to another shop or page selling the module (or other Dolibarr modules), nor to a 404 or error page, nor to a product or service that can be separated from the module. An inseparable complementary product sold on DoliStore must be linked through its DoliStore page. The landing page of a link, even if it is an allowed target such as a demo site, must not offer the module or other Dolibarr modules or themes for sale or download outside DoliStore, directly or through a link or button (e.g. "Buy", "Download"). | Auto blocking | ToU S3-B |
 | F20 | Quality / quantity logos and claims | Only the *Preferred Partner* logo is allowed by default. Logos of recognized certification bodies (Qualiopi, NF...) are accepted case by case. No other logo, nor any unverifiable superlative or quality or quantity claim. | Auto warning | ToU S3-E |
 | F21 | Unique label | No other module of the marketplace has exactly the same label. | Auto warning | `CheckSameLabel` |
 | F22 | Declared copy / fork | If the module is declared as a copy (`duplicateof`) or a fork (`forkof`) of another module, check rule S4 (see C20). A second free module with a significant added value may be accepted case by case, never less than 1 year after the submission of the first one. | Auto warning | ToU S4, `CheckDuplicate`, `CheckFork` |
 | F23 | Violation of the law or of the rules | No critical violation of the law or of the marketplace rules is reported on the module (field `law`). | Auto blocking | ToU, `CheckLaw` |
 | F24 | No "virtual" service module | Selling only an online service, an installation or a training as a "virtual" module is forbidden. | Manual | ToU S5 |
+| F25 | Quota of new modules on 7 days | A seller may submit at most N new modules during the last 7 rolling days (based on the creation date of the modules), where N is the value of the parameter `MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS` of the marketplace module (0 = no limit). If the value of this parameter is not known, take N = 5 (5 new modules per 7 days). There is no limit for the modification of modules already published (new version, description, images, price...). When the quota is reached, the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
+| F99 | Other | Any other anomaly noticed on the module page that is not covered by the rules above. | Manual | DoliStore internal rule |
 
 ### JSON response
 
@@ -58,7 +61,7 @@ JSON response format of an automated check (one response per section, see the ex
 	"date": "2026-12-02T10:00:00Z",
 	"status": "warning",
 	"publishable": true,
-	"summary": {"ok": 19, "warning": 2, "error": 0, "manual": 1, "na": 1},
+	"summary": {"ok": 21, "warning": 2, "error": 0, "manual": 1, "na": 1},
 	"data": {
 		"version": "1.3.6",
 		"dolibarr_min": "V19",
@@ -97,7 +100,9 @@ JSON response format of an automated check (one response per section, see the ex
 		{"id": "F21", "label": "Unique label", "level": "ok", "detail": "", "reason": ""},
 		{"id": "F22", "label": "Declared copy or fork", "level": "na", "detail": "", "reason": ""},
 		{"id": "F23", "label": "Critical law violation", "level": "ok", "detail": "", "reason": ""},
-		{"id": "F24", "label": "No virtual service module", "level": "ok", "detail": "", "reason": ""}
+		{"id": "F24", "label": "No virtual service module", "level": "ok", "detail": "", "reason": ""},
+		{"id": "F25", "label": "Quota of new modules on 7 days", "level": "ok", "detail": "1 new module submitted by the seller in the last 7 days (quota: 5)", "reason": ""},
+		{"id": "F99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }
 ```
@@ -112,6 +117,7 @@ JSON response format of an automated check (one response per section, see the ex
 | I03 | Logos and claims in images | The rules of F20 also apply to images: only the *Preferred Partner* logo by default, recognized certification logos case by case, no superlative or unverifiable claim. | Manual | ToU S3-E |
 | I04 | Use of the Dolibarr / DoliStore brand | Compliance with the rules for using the Dolibarr / DoliStore name and brand. | Manual | ToU S3-B, S3-D |
 | I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height (e.g. 32 px minimum for an image 630 px high). | Manual | DoliStore internal rule |
+| I99 | Other | Any other anomaly noticed on the images that is not covered by the rules above. | Manual | DoliStore internal rule |
 
 The current rules set no constraint on the size, the dimensions or the maximum number of images.
 
@@ -124,7 +130,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 	"date": "2026-12-02T10:00:00Z",
 	"status": "warning",
 	"publishable": true,
-	"summary": {"ok": 4, "warning": 0, "error": 0, "manual": 1, "na": 0},
+	"summary": {"ok": 5, "warning": 0, "error": 0, "manual": 1, "na": 0},
 	"data": {
 		"images": [
 			{"name": "mymodule_cover.png", "type": "cover", "format": "png", "size": 184320, "width": 1200, "height": 630, "min_text_height": 48},
@@ -141,7 +147,8 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 		{"id": "I02", "label": "Screenshot of the feature", "level": "ok", "detail": "1 cover, 4 screenshots", "reason": ""},
 		{"id": "I03", "label": "Quality logos and claims in images", "level": "manual", "detail": "1 badge detected", "reason": "Only the Preferred Partner logo and recognized certification logos are allowed.", "evidence": [{"file": "mymodule_cover.png", "excerpt": "Badge \"Best module\" in the top right corner"}]},
 		{"id": "I04", "label": "Dolibarr and DoliStore brand usage", "level": "ok", "detail": "", "reason": ""},
-		{"id": "I05", "label": "Cover text readability", "level": "ok", "detail": "Smallest text: 48 px (7.6% of 630 px)", "reason": ""}
+		{"id": "I05", "label": "Cover text readability", "level": "ok", "detail": "Smallest text: 48 px (7.6% of 630 px)", "reason": ""},
+		{"id": "I99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }
 ```
@@ -182,6 +189,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 | C18 | Code license | License declared in the package: license file (e.g. `COPYING`, `LICENSE` or in `docs/`) and/or headers of the PHP files. License approved by the OSI, and compatible with GPL v3+ as soon as the module uses code, functions or methods of Dolibarr (except the API). Without any stated license, the module is considered as GPL v3+ (warning). License not approved by the OSI or not compatible with GPL v3+: refused. | Manual | ToU S1, Wiki §1, §11 |
 | C19 | Copyright of the original authors | If the module reuses the code of another module, the copyright notices of the original authors must not be removed (serious GPL violation, leading to the deactivation of the module, and of the account in case of repeat offence). | Manual | ToU S4 |
 | C20 | Too similar or conflicting module | For the same Dolibarr version, a module whose code is more than 50% identical to another one, or that conflicts with it (same file names, triggers, hooks or tables), may be refused or disabled. | Manual | ToU S4 |
+| C99 | Other | Any other anomaly noticed on the package or the code that is not covered by the rules above. | Manual | DoliStore internal rule |
 
 ### JSON response
 
@@ -192,7 +200,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 	"date": "2026-12-02T10:00:00Z",
 	"status": "error",
 	"publishable": false,
-	"summary": {"ok": 15, "warning": 1, "error": 1, "manual": 1, "na": 1},
+	"summary": {"ok": 16, "warning": 1, "error": 1, "manual": 1, "na": 1},
 	"data": {
 		"zip": {"name": "module_mymodule-1.3.6.zip", "size": 1048576, "root_dirs": ["mymodule"]},
 		"descriptor": {"file": "mymodule/core/modules/modMyModule.class.php", "numero": 104200, "version": "1.3.6", "need_dolibarr_version": [19, 0], "phpmin": [7, 4]},
@@ -220,7 +228,8 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 		{"id": "C17", "label": "Legal compliance", "level": "manual", "detail": "Personal data stored", "reason": "Please check the GDPR compliance of the storage of personal data.", "evidence": [{"file": "mymodule/sql/llx_mymodule_myobject.sql", "line": 7, "excerpt": "birth_date date"}]},
 		{"id": "C18", "label": "Code license", "level": "ok", "detail": "GPL-3.0-or-later", "reason": "", "evidence": [{"file": "mymodule/COPYING", "excerpt": "GNU GENERAL PUBLIC LICENSE Version 3"}]},
 		{"id": "C19", "label": "Original copyright notices", "level": "ok", "detail": "", "reason": ""},
-		{"id": "C20", "label": "Similar or conflicting module", "level": "ok", "detail": "No similar module found", "reason": ""}
+		{"id": "C20", "label": "Similar or conflicting module", "level": "ok", "detail": "No similar module found", "reason": ""},
+		{"id": "C99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }
 ```
