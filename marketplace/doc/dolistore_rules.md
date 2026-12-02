@@ -1,0 +1,226 @@
+# DoliStore module validation rules
+
+This document lists the checks a module must pass to be published (and to stay published) on DoliStore.
+
+Sources:
+- [DoliStore terms of use for module sellers](https://www.dolistore.com/conditions-generales-dutilisation_vendeurs-de-modules.php) (rules S1 to S5, abbreviated as ToU below)
+- [Wiki - Modules - Packaging rules and Dolistore validation rules](https://wiki.dolibarr.org/index.php/Modules_-_Packaging_rules_and_Dolistore_validation_rules)
+- Automatic checks of the marketplace module: function `marketplaceValidationChecks()` of `marketplace/lib/marketplace.lib.php`, shown in the *Validation* tab (`module_validation_card.php`)
+
+Legend of the **Verif.** column:
+- **Auto blocking**: automatic check of level `error`, the module cannot be published.
+- **Auto warning**: automatic check of level `warning`, to be reviewed, does not block the publication.
+- **Manual**: to be checked by the DoliStore reviewer.
+
+If a rule is not respected, the module is not validated, or it is disabled with the reason shown on its page. After 3 deactivations of the same module, it is permanently disabled or its price is forced to zero (ToU S3-D).
+
+JSON response format of an automated check (one response per section, see the example at the end of each section):
+- `section`: `module_page`, `images` or `code`.
+- `module`: `ref` and `version` of the checked module. `date`: date of the check (ISO 8601, UTC).
+- `status`: `error` if at least one check is `error`, `warning` if at least one check is `warning` or `manual`, otherwise `ok`.
+- `publishable`: `false` if at least one check is `error` (same rule as `marketplaceValidationChecksOk()`).
+- `summary`: number of checks per level.
+- `data`: values extracted by the tool, specific to each section.
+- `checks`: one entry per ID of the tables below, all the rules of the section must be present. Each entry contains `id`, `label` (English), `level` (`ok`, `warning`, `error`, `manual` = the tool cannot conclude and a human review is required, `na` = not applicable), `detail` (short info), `reason` (English text proposed to the seller, empty if `ok` or `na`) and `evidence` (optional: field, file, line or excerpt that justifies the result).
+
+
+## 1. Module page content
+
+| # | Check | Criterion | Verif. | Source |
+|---|-------|-----------|--------|--------|
+| F01 | Description filled in | Short description that clearly states what the module adds. At least 30 characters, HTML tags excluded. | Auto blocking | ToU S3-A, `CheckDescription` |
+| F02 | English description | The English description is mandatory. Other languages that are not filled in fall back to English. | Manual | Wiki *Language* |
+| F03 | Translations fr_FR, en_US, de_DE, it_IT, es_ES | Label **and** description filled in for each of these languages. For a paid module, a description is required in each available language (a copy of the English description is accepted). The seller may state that support is only provided in one language. | Auto warning | ToU S3-A, `CheckTranslation` |
+| F06 | Consistent Dolibarr versions | Dolibarr min ≤ Dolibarr max (letters such as `V` are ignored). | Auto blocking | `CheckDolVersions` |
+| F07 | Consistent PHP versions | PHP min ≤ PHP max. | Auto blocking | `CheckPhpVersions` |
+| F08 | Recent enough compatibility | A module "best supported" by a Dolibarr version more than 10 major versions behind, or compatible only with versions older than 10 years, may be disabled. If a module is not made compatible within 8 months after a new Dolibarr release, a similar module from another seller may be accepted. | Manual | ToU S3-D, S4 |
+| F09 | Required field *How to contact support* | State whether support is available and through which channel. Paid module: a valid contact is mandatory (working email or support page on the seller's website). Free module: the mention "No support available" is allowed. | Auto blocking | ToU S3-A, Wiki *Support*, `CheckRequired` |
+| F10 | Required field *Keywords* | Keywords filled in. | Auto blocking | `CheckRequired` |
+| F12 | Categories | Categories strictly related to the function of the module, 3 at most. | Manual | ToU S3-A |
+| F13 | Price filled in | Price filled in (0 is accepted for a free module). | Auto warning | `CheckPrice` |
+| F14 | Validity duration | Validity duration filled in (0 = lifetime access). | Auto blocking | `CheckValidity` |
+| F15 | Seller linked | Exactly one seller linked to the module (none = blocking, several = warning). | Auto blocking / warning | `CheckSeller` |
+| F16 | Seller email | The linked seller has an email address. | Auto blocking | `CheckSellerEmail` |
+| F18 | Allowed external links | Links only in the long description, 10 at most. Exclusively allowed targets: demo site, documentation or tutorial, contact page, home page of the company, forum, bug tracker or feature requests, contact email, social network, download of a complementary component that cannot be separated from the product, source code of the module. The target of a link must not contain any link to buy the module out of DoliStore. | Manual | ToU S3-B |
+| F19 | Forbidden external links | No link to the same downloadable file outside DoliStore, nor to another shop or page selling the module (or other Dolibarr modules), nor to a 404 or error page, nor to a product or service that can be separated from the module. An inseparable complementary product sold on DoliStore must be linked through its DoliStore page. | Auto blocking | ToU S3-B |
+| F20 | Quality / quantity logos and claims | Only the *Preferred Partner* logo is allowed by default. Logos of recognized certification bodies (Qualiopi, NF...) are accepted case by case. No other logo, nor any unverifiable superlative or quality or quantity claim. | Auto warning | ToU S3-E |
+| F21 | Unique label | No other module of the marketplace has exactly the same label. | Auto warning | `CheckSameLabel` |
+| F22 | Declared copy / fork | If the module is declared as a copy (`duplicateof`) or a fork (`forkof`) of another module, check rule S4 (see C20). A second free module with a significant added value may be accepted case by case, never less than 1 year after the submission of the first one. | Auto warning | ToU S4, `CheckDuplicate`, `CheckFork` |
+| F23 | Violation of the law or of the rules | No critical violation of the law or of the marketplace rules is reported on the module (field `law`). | Auto blocking | ToU, `CheckLaw` |
+| F24 | No "virtual" service module | Selling only an online service, an installation or a training as a "virtual" module is forbidden. | Manual | ToU S5 |
+
+### JSON response
+
+```json
+{
+	"section": "module_page",
+	"module": {"ref": "mymodule", "version": "1.3.6"},
+	"date": "2026-12-02T10:00:00Z",
+	"status": "warning",
+	"publishable": true,
+	"summary": {"ok": 19, "warning": 2, "error": 0, "manual": 1, "na": 1},
+	"data": {
+		"version": "1.3.6",
+		"dolibarr_min": "V19",
+		"dolibarr_max": "V24",
+		"php_min": "7.4",
+		"php_max": "8.4",
+		"price": 0,
+		"validity_duration": 0,
+		"support": "support@example.com",
+		"keywords": ["invoice", "e-invoicing"],
+		"categories": 2,
+		"languages": ["fr_FR", "en_US", "de_DE", "it_IT", "es_ES"],
+		"external_links": 3,
+		"sellers": 1
+	},
+	"checks": [
+		{"id": "F01", "label": "Description filled in", "level": "ok", "detail": "412 characters", "reason": ""},
+		{"id": "F02", "label": "English description", "level": "ok", "detail": "en_US", "reason": ""},
+		{"id": "F03", "label": "Translations", "level": "ok", "detail": "fr_FR, en_US, de_DE, it_IT, es_ES", "reason": ""},
+		{"id": "F04", "label": "Required field Version", "level": "ok", "detail": "1.3.6", "reason": ""},
+		{"id": "F05", "label": "Required field Dolibarr min", "level": "warning", "detail": "V19 -> V24", "reason": "Dolibarr versions must use the format x.y.z (x.y.* is allowed, dev is not allowed).", "evidence": [{"field": "dolmin", "value": "V19"}, {"field": "dolmax", "value": "V24"}]},
+		{"id": "F06", "label": "Consistent Dolibarr versions", "level": "ok", "detail": "V19 -> V24", "reason": ""},
+		{"id": "F07", "label": "Consistent PHP versions", "level": "ok", "detail": "7.4 -> 8.4", "reason": ""},
+		{"id": "F08", "label": "Recent Dolibarr compatibility", "level": "ok", "detail": "V24", "reason": ""},
+		{"id": "F09", "label": "Required field How to contact support", "level": "ok", "detail": "support@example.com", "reason": ""},
+		{"id": "F10", "label": "Required field Keywords", "level": "ok", "detail": "2 keywords", "reason": ""},
+		{"id": "F12", "label": "Categories", "level": "ok", "detail": "2 categories", "reason": ""},
+		{"id": "F13", "label": "Price filled in", "level": "ok", "detail": "0,00", "reason": ""},
+		{"id": "F14", "label": "Validity duration", "level": "ok", "detail": "Lifetime access", "reason": ""},
+		{"id": "F15", "label": "Seller linked", "level": "ok", "detail": "1 seller", "reason": ""},
+		{"id": "F16", "label": "Seller email", "level": "ok", "detail": "", "reason": ""},
+		{"id": "F17", "label": "Demo site", "level": "warning", "detail": "No demo link", "reason": "A link to a demo site is strongly recommended."},
+		{"id": "F18", "label": "Allowed external links", "level": "ok", "detail": "3 links", "reason": ""},
+		{"id": "F19", "label": "Forbidden external links", "level": "ok", "detail": "", "reason": ""},
+		{"id": "F20", "label": "Quality logos and claims", "level": "manual", "detail": "1 logo in description", "reason": "Only the Preferred Partner logo and recognized certification logos are allowed.", "evidence": [{"field": "description", "lang": "en_US", "excerpt": "<img src=\"certified.png\">"}]},
+		{"id": "F21", "label": "Unique label", "level": "ok", "detail": "", "reason": ""},
+		{"id": "F22", "label": "Declared copy or fork", "level": "na", "detail": "", "reason": ""},
+		{"id": "F23", "label": "Critical law violation", "level": "ok", "detail": "", "reason": ""},
+		{"id": "F24", "label": "No virtual service module", "level": "ok", "detail": "", "reason": ""}
+	]
+}
+```
+
+
+## 2. Images
+
+| # | Check | Criterion | Verif. | Source |
+|---|-------|-----------|--------|--------|
+| I01 | At least one image | At least one image (logo or screenshot) attached to the module. Only files in a format recognized by Dolibarr are counted (`image_format_supported()`: gif, jpg, jpeg, png, bmp, webp, xpm, xbm, avif; svg only if `MAIN_ALLOW_SVG_FILES_AS_IMAGES` is enabled). | Auto blocking | ToU S3-A, `CheckImage` |
+| I02 | Screenshot of the feature | At least one screenshot of the feature provided by the module. Recommended: a cover image and several screenshots. | Manual | ToU S3-A |
+| I03 | Logos and claims in images | The rules of F20 also apply to images: only the *Preferred Partner* logo by default, recognized certification logos case by case, no superlative or unverifiable claim. | Manual | ToU S3-E |
+| I04 | Use of the Dolibarr / DoliStore brand | Compliance with the rules for using the Dolibarr / DoliStore name and brand. | Manual | ToU S3-B, S3-D |
+| I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height (e.g. 32 px minimum for an image 630 px high). | Manual | DoliStore internal rule |
+
+The current rules set no constraint on the size, the dimensions or the maximum number of images.
+
+### JSON response
+
+```json
+{
+	"section": "images",
+	"module": {"ref": "mymodule", "version": "1.3.6"},
+	"date": "2026-12-02T10:00:00Z",
+	"status": "warning",
+	"publishable": true,
+	"summary": {"ok": 4, "warning": 0, "error": 0, "manual": 1, "na": 0},
+	"data": {
+		"images": [
+			{"name": "mymodule_cover.png", "type": "cover", "format": "png", "size": 184320, "width": 1200, "height": 630, "min_text_height": 48},
+			{"name": "screenshot_setup.png", "type": "screenshot", "format": "png", "size": 95232, "width": 1280, "height": 800},
+			{"name": "screenshot_list.png", "type": "screenshot", "format": "png", "size": 101376, "width": 1280, "height": 800},
+			{"name": "screenshot_card.png", "type": "screenshot", "format": "png", "size": 99328, "width": 1280, "height": 800},
+			{"name": "screenshot_pdf.jpg", "type": "screenshot", "format": "jpg", "size": 143360, "width": 1280, "height": 800},
+			{"name": "logo.png", "type": "logo", "format": "png", "size": 8192, "width": 128, "height": 128}
+		],
+		"ignored_files": []
+	},
+	"checks": [
+		{"id": "I01", "label": "At least one image", "level": "ok", "detail": "6 image(s)", "reason": ""},
+		{"id": "I02", "label": "Screenshot of the feature", "level": "ok", "detail": "1 cover, 4 screenshots", "reason": ""},
+		{"id": "I03", "label": "Quality logos and claims in images", "level": "manual", "detail": "1 badge detected", "reason": "Only the Preferred Partner logo and recognized certification logos are allowed.", "evidence": [{"file": "mymodule_cover.png", "excerpt": "Badge \"Best module\" in the top right corner"}]},
+		{"id": "I04", "label": "Dolibarr and DoliStore brand usage", "level": "ok", "detail": "", "reason": ""},
+		{"id": "I05", "label": "Cover text readability", "level": "ok", "detail": "Smallest text: 48 px (7.6% of 630 px)", "reason": ""}
+	]
+}
+```
+
+
+## 3. Code
+
+### 3.1 Package (zip file)
+
+| # | Check | Criterion | Verif. | Source |
+|---|-------|-----------|--------|--------|
+| C02 | Name of the zip file | `module_mymodule-VERSION.zip`, where VERSION is `x`, `x.y` or `x.y.z`. For a module of another software: `moduleothersoftware_mymodule-VERSION.zip` (e.g. `moduleprestashop_mymodule-1.0.zip`). Android apps, PDF and ODx documents may have any name, with an extension matching the file type. | Manual | Wiki *Name of package file* |
+| C03 | Root of the zip | The root of the zip contains the directory of the module itself (`mymodule/`). | Manual | Wiki §1 |
+| C04 | Deployment | The module must be installable with *Home > Setup > Modules > Deploy an external module*. Otherwise it is refused. | Manual | Wiki *Publishing to DoliStore* |
+| C05 | Metapackage | A metapackage contains a `metapackage.conf` file at its root, listing one module per line, starting with the name of the metapackage (lines starting with `#` are comments). Online deployment is possible from Dolibarr v11. | Manual | Wiki *MetaPackages* |
+
+### 3.2 Structure and descriptor
+
+| # | Check | Criterion | Verif. | Source |
+|---|-------|-----------|--------|--------|
+| C06 | Directory tree | Structure compliant with `htdocs/modulebuilder/template`: descriptor in `core/modules/modMyModule.class.php`, triggers in `core/triggers/`, setup pages in `admin/`, classes in `class/`, then `css/`, `js/`, `img/`, `lib/`, `sql/` (tables and indexes), `scripts/`, `docs/` (documentation and license), `langs/xx_XX/`, `theme/mytheme/` (only if the module provides its own theme), `build/` (packaging scripts). | Manual | Wiki §1 |
+| C07 | Command line scripts | The scripts of `scripts/` start with `#!/usr/bin/env php`. | Manual | Wiki §1 |
+| C08 | Module ID | The ID (number) of the module is between 100000 and 499999, and is taken from the range reserved by the author on the wiki page [List of modules id](https://wiki.dolibarr.org/index.php?title=List_of_modules_id). | Manual | Wiki *ID of module* |
+
+### 3.3 Coding rules
+
+| # | Check | Criterion | Verif. | Source |
+|---|-------|-----------|--------|--------|
+| C09 | Custom directory | The module works in `htdocs/custom/mymodule` (default) as well as in `htdocs/mymodule`. The loading of `main.inc.php` reuses the `$res` block of the examples of `htdocs/modulebuilder/`. Command line scripts may use `master.inc.php`. | Manual | Wiki §2 |
+| C10 | Inclusion of PHP files | Core files: `require_once DOL_DOCUMENT_ROOT.'/path'`. Files of the module: relative path or `__DIR__.'/../...'`. Files of another external module: `dol_include_once('/othermodule/...')`. | Manual | Wiki §3 |
+| C11 | Links to core objects | Links to standard objects (invoice, order, bank account...) use the `getNomUrl()` method of the class of the object. | Manual | Wiki §4 |
+| C12 | No writing in the program tree | No writing under `DOL_DOCUMENT_ROOT`, including temporary files. Write only into `documents` (`DOL_DATA_ROOT`). | Manual | Wiki §5 |
+| C13 | No core modification | The module does not modify or overwrite any file of the standard Dolibarr distribution. A need for a core change (hook, trigger, optional parameter...) must be proposed to the core team, preferably on the `develop` branch on GitHub. | Manual | Wiki §6 |
+| C14 | External communications | Allowed only for the features of the module itself (synchronization, notification...) or to collect statistics for the author, provided that an option allows to disable them. The contacted servers must not use a domain name that breaks the rules for using the Dolibarr brand. | Manual | Wiki §7 |
+| C15 | Code quality | Compliance with the [Dolibarr language and development rules](https://wiki.dolibarr.org/index.php/Language_and_development_rules). | Manual | Wiki §8 |
+| C16 | Language files | If the module is available in a language other than English, `langs/en_US/mymodule.lang` must exist. The English file is complete: no key present in another language may be missing in English. | Manual | Wiki §9 |
+| C17 | Legal compliance | The features do not break the law of the country of sale nor European law, GDPR included. | Manual | Wiki §10 |
+| C18 | Code license | License declared in the package: license file (e.g. `COPYING`, `LICENSE` or in `docs/`) and/or headers of the PHP files. License approved by the OSI, and compatible with GPL v3+ as soon as the module uses code, functions or methods of Dolibarr (except the API). Without any stated license, the module is considered as GPL v3+ (warning). License not approved by the OSI or not compatible with GPL v3+: refused. | Manual | ToU S1, Wiki §1, §11 |
+| C19 | Copyright of the original authors | If the module reuses the code of another module, the copyright notices of the original authors must not be removed (serious GPL violation, leading to the deactivation of the module, and of the account in case of repeat offence). | Manual | ToU S4 |
+| C20 | Too similar or conflicting module | For the same Dolibarr version, a module whose code is more than 50% identical to another one, or that conflicts with it (same file names, triggers, hooks or tables), may be refused or disabled. | Manual | ToU S4 |
+
+### JSON response
+
+```json
+{
+	"section": "code",
+	"module": {"ref": "mymodule", "version": "1.3.6"},
+	"date": "2026-12-02T10:00:00Z",
+	"status": "error",
+	"publishable": false,
+	"summary": {"ok": 15, "warning": 1, "error": 1, "manual": 1, "na": 1},
+	"data": {
+		"zip": {"name": "module_mymodule-1.3.6.zip", "size": 1048576, "root_dirs": ["mymodule"]},
+		"descriptor": {"file": "mymodule/core/modules/modMyModule.class.php", "numero": 104200, "version": "1.3.6", "need_dolibarr_version": [19, 0], "phpmin": [7, 4]},
+		"metapackage": false,
+		"langs": ["en_US", "fr_FR", "de_DE"],
+		"license": {"spdx": "GPL-3.0-or-later", "file": "mymodule/COPYING", "osi_approved": true, "gpl3_compatible": true},
+		"external_hosts": ["api.example.com"]
+	},
+	"checks": [
+		{"id": "C02", "label": "Zip file name", "level": "ok", "detail": "module_mymodule-1.3.6.zip", "reason": ""},
+		{"id": "C03", "label": "Zip root directory", "level": "ok", "detail": "mymodule/", "reason": ""},
+		{"id": "C04", "label": "Deployment with the external module deployer", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C05", "label": "Metapackage", "level": "na", "detail": "Not a metapackage", "reason": ""},
+		{"id": "C06", "label": "Directory structure", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C07", "label": "Command line scripts", "level": "ok", "detail": "2 scripts", "reason": ""},
+		{"id": "C08", "label": "Module ID", "level": "ok", "detail": "104200", "reason": ""},
+		{"id": "C09", "label": "Custom directory", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C10", "label": "Inclusion of PHP files", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C11", "label": "Links to core objects", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C12", "label": "No writing in program tree", "level": "error", "detail": "1 occurrence", "reason": "The module writes into DOL_DOCUMENT_ROOT. Files, including temporary files, must be written into DOL_DATA_ROOT.", "evidence": [{"file": "mymodule/class/myobject.class.php", "line": 412, "excerpt": "file_put_contents(DOL_DOCUMENT_ROOT.'/custom/mymodule/tmp/export.csv', $content);"}]},
+		{"id": "C13", "label": "No core file modification", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C14", "label": "External communications", "level": "ok", "detail": "api.example.com", "reason": ""},
+		{"id": "C15", "label": "Code quality", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C16", "label": "Language files", "level": "warning", "detail": "2 keys missing in en_US", "reason": "Some language keys exist in other languages but not in langs/en_US/mymodule.lang.", "evidence": [{"file": "mymodule/langs/fr_FR/mymodule.lang", "line": 18, "excerpt": "MyModuleExportDone"}, {"file": "mymodule/langs/fr_FR/mymodule.lang", "line": 19, "excerpt": "MyModuleExportFailed"}]},
+		{"id": "C17", "label": "Legal compliance", "level": "manual", "detail": "Personal data stored", "reason": "Please check the GDPR compliance of the storage of personal data.", "evidence": [{"file": "mymodule/sql/llx_mymodule_myobject.sql", "line": 7, "excerpt": "birth_date date"}]},
+		{"id": "C18", "label": "Code license", "level": "ok", "detail": "GPL-3.0-or-later", "reason": "", "evidence": [{"file": "mymodule/COPYING", "excerpt": "GNU GENERAL PUBLIC LICENSE Version 3"}]},
+		{"id": "C19", "label": "Original copyright notices", "level": "ok", "detail": "", "reason": ""},
+		{"id": "C20", "label": "Similar or conflicting module", "level": "ok", "detail": "No similar module found", "reason": ""}
+	]
+}
+```
