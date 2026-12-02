@@ -189,6 +189,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 | C18 | Code license | License declared in the package: license file (e.g. `COPYING`, `LICENSE` or in `docs/`) and/or headers of the PHP files. License approved by the OSI, and compatible with GPL v3+ as soon as the module uses code, functions or methods of Dolibarr (except the API). Without any stated license, the module is considered as GPL v3+ (warning). License not approved by the OSI or not compatible with GPL v3+: refused. | Manual | ToU S1, Wiki §1, §11 |
 | C19 | Copyright of the original authors | If the module reuses the code of another module, the copyright notices of the original authors must not be removed (serious GPL violation, leading to the deactivation of the module, and of the account in case of repeat offence). | Manual | ToU S4 |
 | C20 | Too similar or conflicting module | For the same Dolibarr version, a module whose code is more than 50% identical to another one, or that conflicts with it (same file names, triggers, hooks or tables), may be refused or disabled. | Manual | ToU S4 |
+| C21 | Quick check of absence of critical security vulnerabilities | Quick review of the code (not a full audit) to detect obvious critical vulnerabilities: SQL injection (user input put into SQL without `$db->escape()` or a cast to `(int)`/`(float)`), XSS (user input printed without escaping), pages or ajax endpoints reachable without login or without permission check (no `restrictedArea()`, `$user->hasRight()` or `accessforbidden()`, unless the page is explicitly public), data modified without CSRF token (`newToken()`), code or command execution from user input (`eval()`, `exec()`, `system()`, `shell_exec()`, `passthru()`, `unserialize()`, `include` of a user-provided path), file upload or file access without control of the name and path (`dol_sanitizeFileName()`, path traversal with `../`), backdoor, hardcoded credentials or obfuscated code (e.g. `eval(base64_decode(...))`). A critical vulnerability leads to the refusal of the module. | Manual | DoliStore internal rule, Wiki §8 |
 | C99 | Other | Any other anomaly noticed on the package or the code that is not covered by the rules above. | Manual | DoliStore internal rule |
 
 ### JSON response
@@ -200,7 +201,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 	"date": "2026-12-02T10:00:00Z",
 	"status": "error",
 	"publishable": false,
-	"summary": {"ok": 16, "warning": 1, "error": 1, "manual": 1, "na": 1},
+	"summary": {"ok": 17, "warning": 1, "error": 1, "manual": 1, "na": 1},
 	"data": {
 		"zip": {"name": "module_mymodule-1.3.6.zip", "size": 1048576, "root_dirs": ["mymodule"]},
 		"descriptor": {"file": "mymodule/core/modules/modMyModule.class.php", "numero": 104200, "version": "1.3.6", "need_dolibarr_version": [19, 0], "phpmin": [7, 4]},
@@ -229,6 +230,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 		{"id": "C18", "label": "Code license", "level": "ok", "detail": "GPL-3.0-or-later", "reason": "", "evidence": [{"file": "mymodule/COPYING", "excerpt": "GNU GENERAL PUBLIC LICENSE Version 3"}]},
 		{"id": "C19", "label": "Original copyright notices", "level": "ok", "detail": "", "reason": ""},
 		{"id": "C20", "label": "Similar or conflicting module", "level": "ok", "detail": "No similar module found", "reason": ""},
+		{"id": "C21", "label": "Critical security vulnerabilities", "level": "ok", "detail": "No critical vulnerability found by the quick check", "reason": ""},
 		{"id": "C99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }
