@@ -194,6 +194,12 @@ $itemmaxnewmodules->defaultFieldValue = '5';
 $itemmaxnewmodules->cssClass = 'width50';
 $itemmaxnewmodules->helpText = $langs->trans("MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS_HELP");
 
+// Setup conf for the maximum number of external links into the long description of a module
+$itemmaxlinks = $formSetup->newItem('MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION');
+$itemmaxlinks->defaultFieldValue = '10';
+$itemmaxlinks->cssClass = 'width50';
+$itemmaxlinks->helpText = $langs->trans("MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP");
+
 $formSetup->newItem('ThirdParties')->setAsTitle();
 
 // Setup conf for category Promotions

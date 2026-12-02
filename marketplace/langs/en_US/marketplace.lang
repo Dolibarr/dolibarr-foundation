@@ -22,6 +22,8 @@ MARKETPLACE_SPECIAL_CATEGORY_ID=Category for the widget "Promotions" on the home
 MARKETPLACE_DELAY_FOR_NEW=Maximum age (in days) for a product to be visible into the "New products" section
 MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS=Maximum number of new modules on 7 days
 MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS_HELP=Maximum number of new modules a seller can submit during the last 7 days (based on the creation date of the modules). The update of existing modules is not limited. 0 = no limit.
+MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION=Maximum number of external links in the description
+MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP=Maximum number of external links (links to another website and email links) allowed into the long description of a module, for each language. It is checked when the module is submitted. Default is 10. 0 = no limit.
 MARKETPLACE_PROSPECTCUSTOMER_ID=Category for all prospects or customers created from the marketplace website
 MARKETPLACE_VENDOR_ID=Category for all vendors selling products on the marketplace website
 MARKETPLACE_URL_FOR_LOGO=URL for the logo of the marketplace
@@ -100,6 +102,7 @@ suggestToAddWikiPage=I am aware that dolibarr foundation recommendation to me is
 englishFieldsRequired=All English fields are required.
 fieldTooLong=The field %s (%s) is too long: %s chars max (current count %s).
 fieldWithHttpLink=The field %s (%s) contains an insecure link starting with http://. Please use https:// links only.
+tooManyExternalLinks=The field %s (%s) contains too many external links: %s links max (current count %s).
 requiredCategory=You must choose a category.
 fileNameLengthError=name of file must not be longer than 48 characters, including the prefix ("module_", "theme_" or "website_"), the version suffix and the extension (".zip" for example)!
 fileSizeHigherServerLimit=File size is higher than server limit!
