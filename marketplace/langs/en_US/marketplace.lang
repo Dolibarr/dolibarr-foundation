@@ -111,6 +111,7 @@ requiredCategory=You must choose a category.
 fileNameLengthError=name of file must not be longer than 48 characters, including the prefix ("module_", "theme_" or "website_"), the version suffix and the extension (".zip" for example)!
 fileSizeHigherServerLimit=File size is higher than server limit!
 fileSizeHigherHtmlFormLimit=File size if higher than limit in HTML form!
+ErrorMinVersionHigherThanMaxVersion=The minimum Dolibarr version must be lower than or equal to the maximum Dolibarr version.
 uploadAborted=File transfer was aborted!
 noFileOrSizeZero=File name was not defined or file size is null!
 packageFileNameExtension=Package file name must end with extension .odt, .pdf, .svg, .zip, .txt or .apk
