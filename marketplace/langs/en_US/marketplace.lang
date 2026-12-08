@@ -20,8 +20,8 @@ MARKETPLACE_ROOT_CATEGORY_ID=Root category for products to sell on the marketpla
 MARKETPLACE_VERSIONS_CATEGORY_ID=Category for the widget "Version" on the home page of the marketplace website
 MARKETPLACE_SPECIAL_CATEGORY_ID=Category for the widget "Promotions" on the home page of the marketplace website
 MARKETPLACE_DELAY_FOR_NEW=Maximum age (in days) for a product to be visible into the "New products" section
-MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS=Maximum number of new modules on 7 days
-MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS_HELP=Maximum number of new modules a seller can submit during the last 7 days (based on the creation date of the modules). The update of existing modules is not limited. 0 = no limit.
+MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS=Maximum number of new modules on 30 days
+MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS_HELP=Maximum number of new modules a seller can submit during the last 30 days (based on the creation date of the modules). The update of existing modules is not limited. 0 = no limit.
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION=Maximum number of external links in the description
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP=Maximum number of external links (links to another website and email links) allowed into the long description of a module, for each language. It is checked when the module is submitted. Default is 10. 0 = no limit.
 MARKETPLACE_PROSPECTCUSTOMER_ID=Category for all prospects or customers created from the marketplace website
@@ -78,7 +78,7 @@ DescriptionAndNote=Description and Note
 keywords=Keywords
 moduleProductName=Module/product name
 checkRulesBeforeSubmit=Before submitting a module, make sure it complies with <a href="%s" target="_blank">validation rules</a>
-quotaOfNewModulesReached=You have reached the quota of new modules you can submit (%s per period of 7 days). Please try again later. The update of your existing modules is not limited.
+quotaOfNewModulesReached=You have reached the quota of new modules you can submit (%s per period of 30 days). Please try again later. The update of your existing modules is not limited.
 status=Status
 minVersion=Min version
 maxVersion=Max version

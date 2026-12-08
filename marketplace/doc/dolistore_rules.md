@@ -49,7 +49,7 @@ JSON response format of an automated check (one response per section, see the ex
 | F22 | Declared copy / fork | If the module is declared as a copy (`duplicateof`) or a fork (`forkof`) of another module, check rule S4 (see C20). A second free module with a significant added value may be accepted case by case, never less than 1 year after the submission of the first one. | Auto warning | ToU S4, `CheckDuplicate`, `CheckFork` |
 | F23 | Violation of the law or of the rules | No critical violation of the law or of the marketplace rules is reported on the module (field `law`). | Auto blocking | ToU, `CheckLaw` |
 | F24 | No "virtual" service module | Selling only an online service, an installation or a training as a "virtual" module is forbidden. | Manual | ToU S5 |
-| F25 | Quota of new modules on 7 days | A seller may submit at most N new modules during the last 7 rolling days (based on the creation date of the modules), where N is the value of the parameter `MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS` of the marketplace module (0 = no limit). If the value of this parameter is not known, take N = 5 (5 new modules per 7 days). There is no limit for the modification of modules already published (new version, description, images, price...). When the quota is reached, the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
+| F25 | Quota of new modules on 30 days | A seller may submit at most N new modules during the last 30 rolling days (based on the creation date of the modules), where N is the value of the parameter `MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS` of the marketplace module (0 = no limit). If the value of this parameter is not known, take N = 5 (5 new modules per 30 days). There is no limit for the modification of modules already published (new version, description, images, price...). When the quota is reached, the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
 | F99 | Other | Any other anomaly noticed on the module page that is not covered by the rules above. | Manual | DoliStore internal rule |
 
 ### JSON response
@@ -101,7 +101,7 @@ JSON response format of an automated check (one response per section, see the ex
 		{"id": "F22", "label": "Declared copy or fork", "level": "na", "detail": "", "reason": ""},
 		{"id": "F23", "label": "Critical law violation", "level": "ok", "detail": "", "reason": ""},
 		{"id": "F24", "label": "No virtual service module", "level": "ok", "detail": "", "reason": ""},
-		{"id": "F25", "label": "Quota of new modules on 7 days", "level": "ok", "detail": "1 new module submitted by the seller in the last 7 days (quota: 5)", "reason": ""},
+		{"id": "F25", "label": "Quota of new modules on 30 days", "level": "ok", "detail": "1 new module submitted by the seller in the last 30 days (quota: 5)", "reason": ""},
 		{"id": "F99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }

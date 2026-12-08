@@ -188,11 +188,11 @@ $itemminprice->helpText = $langs->trans("IfNotFree");
 $itemdelay = $formSetup->newItem('MARKETPLACE_DELAY_FOR_NEW');
 $itemdelay->defaultFieldValue = '30';
 
-// Setup conf for the maximum number of new modules a seller can submit during the last 7 days
-$itemmaxnewmodules = $formSetup->newItem('MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS');
+// Setup conf for the maximum number of new modules a seller can submit during the last 30 days
+$itemmaxnewmodules = $formSetup->newItem('MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS');
 $itemmaxnewmodules->defaultFieldValue = '5';
 $itemmaxnewmodules->cssClass = 'width50';
-$itemmaxnewmodules->helpText = $langs->trans("MARKETPLACE_MAX_NEW_MODULES_ON_7_DAYS_HELP");
+$itemmaxnewmodules->helpText = $langs->trans("MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS_HELP");
 
 // Setup conf for the maximum number of external links into the long description of a module
 $itemmaxlinks = $formSetup->newItem('MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION');
