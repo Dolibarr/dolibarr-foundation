@@ -22,6 +22,9 @@ MARKETPLACE_SPECIAL_CATEGORY_ID=Category for the widget "Promotions" on the home
 MARKETPLACE_DELAY_FOR_NEW=Maximum age (in days) for a product to be visible into the "New products" section
 MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS=Maximum number of new modules on 30 days
 MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS_HELP=Maximum number of new modules a seller can submit during the last 30 days (based on the creation date of the modules). The update of existing modules is not limited. 0 = no limit.
+MARKETPLACE_SHOW_MESSAGE_ON_NEW_MODULE_PAGE=Show a message on the page to submit new modules
+MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE=Message to show on the page to submit new modules
+MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE_HELP=This message is shown to the sellers on the page to submit a new module of the website, below the line about the quota of new modules.
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION=Maximum number of external links in the description
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP=Maximum number of external links (links to another website and email links) allowed into the long description of a module, for each language. It is checked when the module is submitted. Default is 10. 0 = no limit.
 MARKETPLACE_PROSPECTCUSTOMER_ID=Category for all prospects or customers created from the marketplace website

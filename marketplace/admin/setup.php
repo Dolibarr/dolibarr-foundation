@@ -194,6 +194,16 @@ $itemmaxnewmodules->defaultFieldValue = '5';
 $itemmaxnewmodules->cssClass = 'width50';
 $itemmaxnewmodules->helpText = $langs->trans("MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS_HELP");
 
+// Setup conf to show a message on the page to submit a new module (the page is reloaded on change to show or hide the message field)
+$itemshowmessage = $formSetup->newItem('MARKETPLACE_SHOW_MESSAGE_ON_NEW_MODULE_PAGE')->setAsYesNo();
+$itemshowmessage->fieldParams['forcereload'] = 1;
+
+// Setup conf for the message to show on the page to submit a new module
+if (getDolGlobalInt('MARKETPLACE_SHOW_MESSAGE_ON_NEW_MODULE_PAGE')) {
+	$itemmessage = $formSetup->newItem('MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE')->setAsHtml();
+	$itemmessage->helpText = $langs->trans("MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE_HELP");
+}
+
 // Setup conf for the maximum number of external links into the long description of a module
 $itemmaxlinks = $formSetup->newItem('MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION');
 $itemmaxlinks->defaultFieldValue = '10';
