@@ -79,6 +79,7 @@ keywords=Keywords
 moduleProductName=Module/product name
 checkRulesBeforeSubmit=Before submitting a module, make sure it complies with <a href="%s" target="_blank">validation rules</a>
 quotaOfNewModulesReached=You have reached the quota of new modules you can submit (%s per period of 30 days). Please try again later. The update of your existing modules is not limited.
+NbOfNewModulesSubmittedOnLast30Days=Number of new modules submitted during the last 30 rolling days: %s
 status=Status
 minVersion=Min version
 maxVersion=Max version
