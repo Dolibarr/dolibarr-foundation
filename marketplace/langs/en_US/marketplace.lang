@@ -27,6 +27,8 @@ MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE=Message to show on the page to submit new
 MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE_HELP=This message is shown to the sellers on the page to submit a new module of the website, below the line about the quota of new modules.
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION=Maximum number of external links in the description
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP=Maximum number of external links (links to another website and email links) allowed into the long description of a module, for each language. It is checked when the module is submitted. Default is 10. 0 = no limit.
+MARKETPLACE_FORBIDDEN_KEYWORDS=Forbidden keywords
+MARKETPLACE_FORBIDDEN_KEYWORDS_HELP=List of forbidden keywords or expressions (one per line, or separated by a comma). A module can't be submitted or updated if its name, short description or long description contains one of them (whole word, case insensitive). Leave empty to disable the check.
 MARKETPLACE_PROSPECTCUSTOMER_ID=Category for all prospects or customers created from the marketplace website
 MARKETPLACE_VENDOR_ID=Category for all vendors selling products on the marketplace website
 MARKETPLACE_URL_FOR_LOGO=URL for the logo of the marketplace
@@ -107,6 +109,7 @@ englishFieldsRequired=All English fields are required.
 fieldTooLong=The field %s (%s) is too long: %s chars max (current count %s).
 fieldWithHttpLink=The field %s (%s) contains an insecure link starting with http://. Please use https:// links only.
 tooManyExternalLinks=The field %s (%s) contains too many external links: %s links max (current count %s).
+fieldWithForbiddenKeyword=The field %s (%s) contains the forbidden keyword "%s".
 requiredCategory=You must choose a category.
 fileNameLengthError=name of file must not be longer than 48 characters, including the prefix ("module_", "theme_" or "website_"), the version suffix and the extension (".zip" for example)!
 fileSizeHigherServerLimit=File size is higher than server limit!
