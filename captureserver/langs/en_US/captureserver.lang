@@ -15,7 +15,7 @@
 # Generic
 #
 ModuleCaptureServerName=Capture Server
-ModuleCaptureServerDesc=Server to suggest and enpoint that will caputre any message sent to it, storing message received into a JSON data in database.
+ModuleCaptureServerDesc=Server to suggest an endpoint that will capture any message sent to it, storing message received into a JSON data in database.
 
 #
 # Admin page
@@ -25,7 +25,7 @@ Settings = Settings
 CaptureServerSetupPage = CaptureServer setup page
 
 CAPTURESERVER_SECURITY_KEY=Secure key for URL
-CAPTURESERVER_SECURITY_KEYTooltip=Enter here a value if you want to have URL reachable only if a securekey parameter is provided into URL. Keep empty if URL can be public without specific secureky parameter (in such a case, it is recommended to add an anti-DOS rule on the URL).  
+CAPTURESERVER_SECURITY_KEYTooltip=Enter here a value if you want to have URL reachable only if a securekey parameter is provided into URL. Keep empty if URL can be public without specific securekey parameter (in such a case, it is recommended to add an anti-DOS rule on the URL).
 
 #
 # About page
@@ -35,7 +35,7 @@ CaptureServerAbout = About CaptureServer
 CaptureServerAboutPage = CaptureServer about page
 
 
-ListOfCapturedEvents=List of captured events
+ListOfCapturedEvents=Captured events
 EndPointOfCaptureServer=Endpoint provided by CaptureServer module:<br>%s
 ContentOfMessageReceived=Content of message received
 
