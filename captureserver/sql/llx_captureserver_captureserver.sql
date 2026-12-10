@@ -34,6 +34,7 @@ CREATE TABLE llx_captureserver_captureserver(
 	versiondolibarr VARCHAR(128),
 	versionblockedlog VARCHAR(128),
 	country_code VARCHAR(8),
+	company_state VARCHAR(128),
 	registerid VARCHAR(128),
 	registeremail VARCHAR(128),
 	previousrowid INTEGER,

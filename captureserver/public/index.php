@@ -59,6 +59,7 @@ if (! $res) die("Include of main fails");
  */
 require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
 require_once '../class/captureserver.class.php';
+require_once '../lib/captureserver.lib.php';
 
 $action = GETPOST('action', 'aZ09');
 
@@ -183,6 +184,11 @@ if ($action == 'dolibarrping'
 			$error = 0;
 
 			$db->begin();
+
+			// Store each data received into the column with the same name, if such a column exists
+			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
+				captureserverSetFieldsFromReceivedData($captureserver, json_decode($contenttoinsert, true, 2));
+			}
 
 			if ($action == 'dolibarrregistration' || $action == 'dolibarrpushcounter') {
 				$tmparray = json_decode($contenttoinsert, true, 2);
@@ -358,6 +364,11 @@ if ($action == 'dolibarrping'
 			$error = 0;
 
 			$db->begin();
+
+			// Store each data received into the column with the same name, if such a column exists
+			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
+				captureserverSetFieldsFromReceivedData($captureserver, json_decode($contenttoinsert, true, 2));
+			}
 
 			if ($action == 'dolibarrregistration' || $action == 'dolibarrpushcounter') {
 				$tmparray = json_decode($contenttoinsert, true, 2);

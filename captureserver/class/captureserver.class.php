@@ -109,6 +109,7 @@ class CaptureServer extends CommonObject
 		'versiondolibarr' => array('type'=>'varchar(255)', 'label'=>'VersionDolibarr', 'enabled'=>1, 'visible'=>1, 'position'=>800, 'searchall'=>0, 'help'=>"", 'csslist'=>'tdoverflowmax100'),
 		'versionblockedlog' => array('type'=>'varchar(255)', 'label'=>'VersionBlockedLog', 'enabled'=>1, 'visible'=>1, 'position'=>801, 'searchall'=>0, 'help'=>"", 'csslist'=>'tdoverflowmax100'),
 		'country_code' => array('type'=>'varchar(8)', 'label'=>'CountryCode', 'enabled'=>1, 'visible'=>1, 'position'=>805, 'searchall'=>0, 'help'=>""),
+		'company_state' => array('type'=>'varchar(128)', 'label'=>'State', 'enabled'=>1, 'visible'=>1, 'position'=>806, 'searchall'=>0, 'help'=>"", 'csslist'=>'tdoverflowmax150'),
 
 		'registername'=> array('type'=>'varchar(255)', 'label'=>'Name', 'enabled'=>1, 'visible'=>1, 'position'=>810, 'searchall'=>1, 'help'=>"RegistrationID", 'csslist'=>'tdoverflowmax150'),
 		'registeremail'=> array('type'=>'varchar(255)', 'label'=>'Email', 'enabled'=>1, 'visible'=>1, 'position'=>815, 'searchall'=>1, 'help'=>"Email", 'csslist'=>'tdoverflowmax150'),
@@ -141,6 +142,7 @@ class CaptureServer extends CommonObject
 	public $versiondolibarr;
 	public $versionblockedlog;
 	public $country_code;
+	public $company_state;
 	public $registerid;
 	public $registername;
 	public $registeremail;

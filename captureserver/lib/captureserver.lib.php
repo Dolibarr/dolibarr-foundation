@@ -61,3 +61,41 @@ function captureserverAdminPrepareHead()
 
 	return $head;
 }
+
+
+/**
+ * Set the properties of a CaptureServer object from the data received, for each data whose key is the name of a column of the table.
+ * Technical columns (rowid, ref, type, status, content...) are never set this way.
+ *
+ * @param	CaptureServer					$captureserver	Object to complete
+ * @param	array<string,mixed>|null		$data			Array of data received (key => value)
+ * @return	int												Number of properties set
+ */
+function captureserverSetFieldsFromReceivedData($captureserver, $data)
+{
+	$protectedfields = array('rowid', 'entity', 'ref', 'registerid', 'type', 'label', 'qty', 'ip', 'date_creation', 'tms', 'content', 'comment', 'import_key', 'status');
+
+	if (!is_array($data)) {
+		return 0;
+	}
+
+	$nbset = 0;
+	foreach ($data as $key => $value) {
+		if (!is_string($key) || empty($captureserver->fields[$key]) || in_array($key, $protectedfields) || !is_scalar($value)) {
+			continue;
+		}
+
+		$value = (string) $value;
+		$reg = array();
+		if (preg_match('/^integer/', $captureserver->fields[$key]['type'])) {
+			$value = (int) $value;
+		} elseif (preg_match('/^varchar\((\d+)\)/', $captureserver->fields[$key]['type'], $reg)) {
+			$value = dol_substr($value, 0, (int) $reg[1], 'UTF-8');	// Truncate to the size of the column
+		}
+
+		$captureserver->$key = $value;
+		$nbset++;
+	}
+
+	return $nbset;
+}
