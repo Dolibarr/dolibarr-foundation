@@ -60,6 +60,15 @@ class mailing_captureserver_registeredusers extends MailingTargets
 		$s.=$form->selectarray('status_reseller', $arraystatus, GETPOST('status_reseller', 'alpha'), 1);
 		*/
 
+		$langs->load("captureserver@captureserver");
+		$arrayregistrationtype = array(
+			'blockedlog' => $langs->trans("RegisteredUsersBlockedLog"),
+			'blockedlogcert' => $langs->trans("RegisteredUsersBlockedLogCert")
+		);
+		$s.=$form->selectarray('registration_type', $arrayregistrationtype, GETPOST('registration_type', 'aZ09'), $langs->trans("RegisteredUsersAll"), 0, 0, '', 0, 0, 0, '', 'minwidth300');
+
+		$s.='<br> ';
+
 		$s.=img_picto($langs->trans("Country"), 'country', 'class="pictofixedwidth"');
 		$s.=$form->select_country(GETPOST('country_code', 'alpha'), 'country_code', '', 0, 'minwidth300', 'code2', $langs->trans("Country"));
 
@@ -107,7 +116,14 @@ class mailing_captureserver_registeredusers extends MailingTargets
 
 		$sql = " SELECT s.rowid as id, s.registeremail as email, s.registername as fullname, s.registerprofid as profid, s.country_code";
 		$sql .= " FROM ".MAIN_DB_PREFIX."captureserver_captureserver as s";
-		$sql .= " WHERE type = 'dolibarrregistration' AND registeremail IS NOT NULL AND registeremail <> ''";
+		$sql .= " WHERE registeremail IS NOT NULL AND registeremail <> ''";
+		if (GETPOST('registration_type', 'aZ09') == 'blockedlog') {
+			$sql .= " AND type = 'dolibarrregistration'";
+		} elseif (GETPOST('registration_type', 'aZ09') == 'blockedlogcert') {
+			$sql .= " AND type = 'dolibarrregistrationcert'";
+		} else {
+			$sql .= " AND type IN ('dolibarrregistration', 'dolibarrregistrationcert')";
+		}
 		/*
 		if (GETPOST('status_reseller', 'int') >= 0) {
 			$sql .= " AND s.status = ".((int) GETPOST('status_reseller', 'int'));
@@ -211,7 +227,7 @@ class mailing_captureserver_registeredusers extends MailingTargets
 	{
 		$sql = " SELECT COUNT(DISTINCT(registeremail)) as nb";
 		$sql .= " FROM ".MAIN_DB_PREFIX."captureserver_captureserver as s";
-		$sql .= " WHERE type = 'dolibarrregistration' AND registeremail IS NOT NULL AND registeremail <> ''";
+		$sql .= " WHERE type IN ('dolibarrregistration', 'dolibarrregistrationcert') AND registeremail IS NOT NULL AND registeremail <> ''";
 
 		$a = parent::getNbOfRecipients($sql);
 		if ($a < 0) {

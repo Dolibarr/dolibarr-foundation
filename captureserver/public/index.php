@@ -113,6 +113,7 @@ print '----- Capture server was called with action='.$action.' hash='.$hash_uniq
 
 if ($action == 'dolibarrping'
 	|| $action == 'dolibarrregistration'
+	|| $action == 'dolibarrregistrationcert'
 	// || $action == 'dolibarrpushcounter'
 	|| $action == 'dolibarrgetkeyobfuscation') {
 	if (empty($hash_algo) || empty($hash_unique_id)) {
@@ -186,7 +187,7 @@ if ($action == 'dolibarrping'
 			$db->begin();
 
 			// Store each data received into the column with the same name, if such a column exists
-			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
+			if ($action == 'dolibarrping' || $action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
 				$tmparrayreceived = json_decode($contenttoinsert, true, 2);
 				captureserverSetFieldsFromReceivedData($captureserver, $tmparrayreceived);
 				// Versions are received with a name different from the column name
@@ -196,12 +197,12 @@ if ($action == 'dolibarrping'
 				}
 			}
 
-			if ($action == 'dolibarrregistration' || $action == 'dolibarrpushcounter') {
+			if ($action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert' || $action == 'dolibarrpushcounter') {
 				$tmparray = json_decode($contenttoinsert, true, 2);
 				//dol_syslog('content after jsondecode: '.var_export($tmparray, true), LOG_DEBUG, 0, '_captureserver');
 
 				if (is_array($tmparray)) {
-					if ($action == 'dolibarrregistration') {
+					if ($action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
 						$captureserver->registername = $tmparray['company_name'] ?? 'unknown';
 						$captureserver->registeremail = $tmparray['company_email'] ?? 'unknown';
 						$captureserver->registerprofid = $tmparray['company_idprof1'] ?? 'unknown';
@@ -326,7 +327,7 @@ if ($action == 'dolibarrping'
 			}
 
 			// Send to DataDog (metric + event)
-			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
+			if ($action == 'dolibarrping' || $action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
 				if (getDolGlobalString('CAPTURESERVER_DATADOG_UPDATE_ENABLED')) {
 					try {
 						dol_include_once('/captureserver/core/includes/php-datadogstatsd/src/DogStatsd.php');
@@ -372,7 +373,7 @@ if ($action == 'dolibarrping'
 			$db->begin();
 
 			// Store each data received into the column with the same name, if such a column exists
-			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
+			if ($action == 'dolibarrping' || $action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
 				$tmparrayreceived = json_decode($contenttoinsert, true, 2);
 				captureserverSetFieldsFromReceivedData($captureserver, $tmparrayreceived);
 				// Versions are received with a name different from the column name
@@ -382,12 +383,12 @@ if ($action == 'dolibarrping'
 				}
 			}
 
-			if ($action == 'dolibarrregistration' || $action == 'dolibarrpushcounter') {
+			if ($action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert' || $action == 'dolibarrpushcounter') {
 				$tmparray = json_decode($contenttoinsert, true, 2);
 				dol_syslog('content after jsondecode: '.var_export($tmparray, true), LOG_DEBUG, 0, '_captureserver');
 
 				if (is_array($tmparray)) {
-					if ($action == 'dolibarrregistration') {
+					if ($action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
 						$captureserver->registername = $tmparray['company_name'] ?? 'unknown';
 						$captureserver->registeremail = $tmparray['company_email'] ?? 'unknown';
 						$captureserver->registerprofid = $tmparray['company_idprof1'] ?? 'unknown';
@@ -423,7 +424,7 @@ if ($action == 'dolibarrping'
 				$db->commit();
 			}
 
-			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
+			if ($action == 'dolibarrping' || $action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
 				if (getDolGlobalString('CAPTURESERVER_DATADOG_ENABLED')) {
 					try {
 						dol_include_once('/captureserver/core/includes/php-datadogstatsd/src/DogStatsd.php');

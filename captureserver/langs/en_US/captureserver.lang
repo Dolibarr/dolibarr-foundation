@@ -51,3 +51,6 @@ VersionBlockedLog=Version module BlockedLog
 ProfID=Professional ID (SIREN, ...)
 UseAVirtualHostOn=Add a virtual host with your own domain name, pointing to the directory: <b>%s</b>
 DateSys=Date push
+RegisteredUsersAll=Registered users of BlockedLog and BlockedLogCert
+RegisteredUsersBlockedLog=Registered users of BlockedLog
+RegisteredUsersBlockedLogCert=Registered users of BlockedLogCert
