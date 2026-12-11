@@ -187,7 +187,13 @@ if ($action == 'dolibarrping'
 
 			// Store each data received into the column with the same name, if such a column exists
 			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
-				captureserverSetFieldsFromReceivedData($captureserver, json_decode($contenttoinsert, true, 2));
+				$tmparrayreceived = json_decode($contenttoinsert, true, 2);
+				captureserverSetFieldsFromReceivedData($captureserver, $tmparrayreceived);
+				// Versions are received with a name different from the column name
+				if (is_array($tmparrayreceived)) {
+					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? 'unknown';
+					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? 'unknown';
+				}
 			}
 
 			if ($action == 'dolibarrregistration' || $action == 'dolibarrpushcounter') {
@@ -367,7 +373,13 @@ if ($action == 'dolibarrping'
 
 			// Store each data received into the column with the same name, if such a column exists
 			if ($action == 'dolibarrping' || $action == 'dolibarrregistration') {
-				captureserverSetFieldsFromReceivedData($captureserver, json_decode($contenttoinsert, true, 2));
+				$tmparrayreceived = json_decode($contenttoinsert, true, 2);
+				captureserverSetFieldsFromReceivedData($captureserver, $tmparrayreceived);
+				// Versions are received with a name different from the column name
+				if (is_array($tmparrayreceived)) {
+					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? 'unknown';
+					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? 'unknown';
+				}
 			}
 
 			if ($action == 'dolibarrregistration' || $action == 'dolibarrpushcounter') {
