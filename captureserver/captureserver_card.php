@@ -127,12 +127,20 @@ if (empty($reshook)) {
 	$error=0;
 
 	$permissiontodelete = $user->rights->captureserver->delete || ($permissiontoadd && $object->status == 0);
+	if (getDolGlobalString('CAPTURESERVER_NODELETE')) {
+		$permissiontodelete = 0;
+	}
 	$backurlforlist = dol_buildpath('/captureserver/captureserver_list.php', 1);
 	if (empty($backtopage)) {
 		if (empty($id)) $backtopage = $backurlforlist;
 		else $backtopage = dol_buildpath('/captureserver/captureserver_card.php', 1).'?id='.($id > 0 ? $id : '__ID__');
 	}
 	$triggermodname = 'CAPTURESERVER_CAPTURESERVER_MODIFY';	// Name of trigger action code to execute when we modify record
+
+	// Hidden option CAPTURESERVER_NOMODIFY disables edition of a record
+	if (getDolGlobalString('CAPTURESERVER_NOMODIFY') && in_array($action, array('edit', 'update'))) {
+		$action = '';
+	}
 
 	// Actions cancel, add, update, delete or clone
 	include DOL_DOCUMENT_ROOT.'/core/actions_addupdatedelete.inc.php';
@@ -418,11 +426,13 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 			// Send
 			//print '<a class="butAction" href="' . $_SERVER["PHP_SELF"] . '?id=' . $object->id . '&action=presend&mode=init#formmailbeforetitle">' . $langs->trans('SendMail') . '</a>'."\n";
 
-			// Modify
-			if ($user->hasRight('captureserver', 'write')) {
-				print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?id='.$object->id.'&amp;action=edit">'.$langs->trans("Modify").'</a>'."\n";
-			} else {
-				print '<a class="butActionRefused classfortooltip" href="#" title="'.dol_escape_htmltag($langs->trans("NotEnoughPermissions")).'">'.$langs->trans('Modify').'</a>'."\n";
+			// Modify (hidden option CAPTURESERVER_NOMODIFY removes the button)
+			if (!getDolGlobalString('CAPTURESERVER_NOMODIFY')) {
+				if ($user->hasRight('captureserver', 'write')) {
+					print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?id='.$object->id.'&amp;action=edit">'.$langs->trans("Modify").'</a>'."\n";
+				} else {
+					print '<a class="butActionRefused classfortooltip" href="#" title="'.dol_escape_htmltag($langs->trans("NotEnoughPermissions")).'">'.$langs->trans('Modify').'</a>'."\n";
+				}
 			}
 
 			// Clone
@@ -444,8 +454,10 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 			}
 			*/
 
-			// Delete
-			print dolGetButtonAction($langs->trans("Delete"), $langs->trans("Delete"), 'delete', $_SERVER["PHP_SELF"].'?id='.$object->id.'&action=delete&token='.newToken(), 'delete', $permissiontodelete);
+			// Delete (hidden option CAPTURESERVER_NODELETE removes the button)
+			if (!getDolGlobalString('CAPTURESERVER_NODELETE')) {
+				print dolGetButtonAction($langs->trans("Delete"), $langs->trans("Delete"), 'delete', $_SERVER["PHP_SELF"].'?id='.$object->id.'&action=delete&token='.newToken(), 'delete', $permissiontodelete);
+			}
 		}
 		print '</div>'."\n";
 	}

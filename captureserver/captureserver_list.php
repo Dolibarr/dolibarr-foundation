@@ -181,6 +181,9 @@ if ($user->socid > 0) {	// Protection if external user
 $permissiontoread = $user->rights->captureserver->read;
 $permissiontoadd = $user->rights->captureserver->write;
 $permissiontodelete = $user->rights->captureserver->delete;
+if (getDolGlobalString('CAPTURESERVER_NODELETE')) {
+	$permissiontodelete = 0;
+}
 
 if (!$permissiontoread) {
 	accessforbidden();
@@ -231,6 +234,9 @@ if (empty($reshook)) {
 	$objectlabel='CaptureServer';
 	$permissiontoread = $user->rights->captureserver->read;
 	$permissiontodelete = $user->rights->captureserver->delete;
+	if (getDolGlobalString('CAPTURESERVER_NODELETE')) {
+		$permissiontodelete = 0;
+	}
 	$uploaddir = $conf->captureserver->dir_output;
 	include DOL_DOCUMENT_ROOT.'/core/actions_massactions.inc.php';
 }
