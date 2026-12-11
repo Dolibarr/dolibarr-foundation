@@ -142,6 +142,11 @@ if (empty($reshook)) {
 		$action = '';
 	}
 
+	// Clone of a captured event is not allowed
+	if (in_array($action, array('clone', 'confirm_clone'))) {
+		$action = '';
+	}
+
 	// Actions cancel, add, update, delete or clone
 	include DOL_DOCUMENT_ROOT.'/core/actions_addupdatedelete.inc.php';
 
@@ -435,10 +440,12 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 				}
 			}
 
-			// Clone
+			// Clone (disabled: cloning a captured event makes no sense)
+			/*
 			if ($permissiontoadd) {
 				print dolGetButtonAction($langs->trans("ToClone"), $langs->trans("ToClone"), 'clone', $_SERVER['PHP_SELF'].'?id='.$object->id.'&socid='.$object->socid.'&action=clone&object=captureserver', 'clone', $permissiontoadd);
 			}
+			*/
 
 			/*
 			if ($user->rights->captureserver->write)
