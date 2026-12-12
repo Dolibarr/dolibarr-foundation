@@ -686,8 +686,8 @@ while ($i < $imaxinloop) {
 		} elseif ($key == 'ref') {
 			$cssforfield .= ($cssforfield ? ' ' : '').'nowraponall';
 		}
-		if (in_array($val['type'], array('datetime', 'timestamp')) && function_exists('dolPrintDates')) {
-			$cssforfield .= ($cssforfield ? ' ' : '').'nowraponall celldateheight';
+		if ((in_array($val['type'], array('datetime', 'timestamp')) || $key == 'datesys') && function_exists('dolPrintDates')) {
+			$cssforfield .= ($cssforfield ? ' ' : '').($key == 'datesys' ? 'center ' : '').(preg_match('/\bnowraponall\b/', $cssforfield) ? '' : 'nowraponall ').'celldateheight';
 		}
 
 		if (in_array($val['type'], array('double(24,8)', 'double(6,3)', 'integer', 'real', 'price')) && !in_array($key, array('id', 'rowid', 'ref', 'status')) && empty($val['arrayofkeyval'])) {
@@ -699,6 +699,7 @@ while ($i < $imaxinloop) {
 			if ($key == 'status') print $object->getLibStatut(5);
 			elseif ($key == 'ip') print dol_print_ip($obj->$key);
 			elseif (in_array($val['type'], array('datetime', 'timestamp')) && function_exists('dolPrintDates')) print dolPrintDates($db->jdate($obj->$key));	// Date on one line, hour below (Dolibarr 25+)
+			elseif ($key == 'datesys' && function_exists('dolPrintDates')) print dolPrintDates($obj->$key ? dol_stringtotime(preg_replace('/\.\d+$/', '', $obj->$key), 1) : '');	// GMT string, with optional microseconds
 			elseif (in_array($val['type'], array('date','datetime','timestamp'))) print $object->showOutputField($val, $key, $db->jdate($obj->$key), '');
 			else print $object->showOutputField($val, $key, $obj->$key, '');
 			print '</td>';
