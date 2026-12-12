@@ -44,6 +44,6 @@ CREATE TABLE llx_captureserver_captureserver(
 	lastsignature VARCHAR(128),
 	lastdatecreation VARCHAR(32),
 	registername VARCHAR(128),
-	registerprofid VARCHAR(128),
+	registerprofid VARCHAR(128)
 	-- END MODULEBUILDER FIELDS
 ) ENGINE=innodb;
