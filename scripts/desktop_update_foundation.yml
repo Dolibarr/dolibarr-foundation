@@ -5,9 +5,9 @@
 # The repository is read-only by default, so a "chmod -R u+w" is done on it as root before the pull
 # (the rights are restored by another script).
 #
-# It is called by the wrapper desktop_update_marketplace.sh, but it can also be run directly:
-#   ansible-playbook -i "myname.mydomain.com," desktop_update_marketplace.yml
-#   ansible-playbook -i "myname.mydomain.com," desktop_update_marketplace.yml --check   (only show the commits to pull)
+# It is called by the wrapper desktop_update_foundation.sh, but it can also be run directly:
+#   ansible-playbook -i "myname.mydomain.com," desktop_update_foundation.yml
+#   ansible-playbook -i "myname.mydomain.com," desktop_update_foundation.yml --check   (only show the commits to pull)
 # The SSH user must be root or be allowed to become root and dol_git_user with sudo.
 #
 # Variables that can be overwritten with -e "name=value":

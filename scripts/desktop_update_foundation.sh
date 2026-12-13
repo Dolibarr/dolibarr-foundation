@@ -2,11 +2,11 @@
 #
 # Update the production of the Dolibarr foundation repository by running a "git pull"
 # with the user "dolibarr" into ~/asso.dolibarr.org/dolibarr_foundation (home of the user "dolibarr").
-# This script is a wrapper of the Ansible playbook desktop_update_marketplace.yml (same directory).
+# This script is a wrapper of the Ansible playbook desktop_update_foundation.yml (same directory).
 #
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-PLAYBOOK="$SCRIPT_DIR/desktop_update_marketplace.yml"
+PLAYBOOK="$SCRIPT_DIR/desktop_update_foundation.yml"
 
 TARGET_HOST=""
 REMOTE_USER=""
