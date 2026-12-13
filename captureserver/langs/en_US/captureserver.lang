@@ -48,6 +48,7 @@ LastDateCreation=Last date creation
 RegistrationID=Registration number
 VersionDolibarr=Version Dolibarr
 VersionBlockedLog=Version module BlockedLog
+VersionBlockedLogCert=Version module BlockedLogCert
 ProfID=Professional ID (SIREN, ...)
 UseAVirtualHostOn=Add a virtual host with your own domain name, pointing to the directory: <b>%s</b>
 DateSys=Date push

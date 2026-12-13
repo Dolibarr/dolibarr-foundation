@@ -194,6 +194,7 @@ if ($action == 'dolibarrping'
 				if (is_array($tmparrayreceived)) {
 					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? 'unknown';
 					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? 'unknown';
+					$captureserver->versionblockedlogcert = $tmparrayreceived['versionblockedlogcert_full'] ?? 'unknown';
 				}
 			}
 
@@ -209,6 +210,7 @@ if ($action == 'dolibarrping'
 
 						$captureserver->versiondolibarr = $tmparray['version_full'] ?? 'unknown';
 						$captureserver->versionblockedlog = $tmparray['versionblockedlog_full'] ?? 'unknown';
+						$captureserver->versionblockedlogcert = $tmparray['versionblockedlogcert_full'] ?? 'unknown';
 						$captureserver->country_code = $tmparray['country_code'] ?? '';
 					}
 
@@ -380,6 +382,7 @@ if ($action == 'dolibarrping'
 				if (is_array($tmparrayreceived)) {
 					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? 'unknown';
 					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? 'unknown';
+					$captureserver->versionblockedlogcert = $tmparrayreceived['versionblockedlogcert_full'] ?? 'unknown';
 				}
 			}
 
@@ -395,6 +398,7 @@ if ($action == 'dolibarrping'
 
 						$captureserver->versiondolibarr = $tmparray['version_full'] ?? 'unknown';
 						$captureserver->versionblockedlog = $tmparray['versionblockedlog_full'] ?? 'unknown';
+						$captureserver->versionblockedlogcert = $tmparray['versionblockedlogcert_full'] ?? 'unknown';
 						$captureserver->country_code = $tmparray['country_code'] ?? '';
 					}
 
