@@ -69,7 +69,7 @@ require_once DOL_DOCUMENT_ROOT.'/website/class/website.class.php';
 //require_once "../class/myclass.class.php";
 
 // Translations
-$langs->loadLangs(array("admin", "marketplace@marketplace"));
+$langs->loadLangs(array("admin", "companies", "products", "members", "marketplace@marketplace"));
 
 // Initialize technical object to manage hooks of page. Note that conf->hooks_modules contains array of hook context
 $hookmanager->initHooks(array('marketplacesetup', 'globalsetup'));
