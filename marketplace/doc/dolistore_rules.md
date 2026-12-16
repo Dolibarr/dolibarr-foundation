@@ -50,6 +50,7 @@ JSON response format of an automated check (one response per section, see the ex
 | F23 | Violation of the law or of the rules | No critical violation of the law or of the marketplace rules is reported on the module (field `law`). | Auto blocking | ToU, `CheckLaw` |
 | F24 | No "virtual" service module | Selling only an online service, an installation or a training as a "virtual" module is forbidden. | Manual | ToU S5 |
 | F25 | Quota of new modules on 30 days | A seller may submit at most N new modules during the last 30 rolling days (based on the creation date of the modules), where N is the value of the parameter `MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS` of the marketplace module (0 = no limit). If the value of this parameter is not known, take N = 5 (5 new modules per 30 days). There is no limit for the modification of modules already published (new version, description, images, price...). When the quota is reached, the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
+| F26 | Quota of pending modules | A seller may have at most N modules submitted for approval and waiting for validation, where N is the value of the parameter `MARKETPLACE_MAX_MODULES_PENDING_APPROVAL` of the marketplace module (0 = no limit, and this is the default). A module is pending when it is not yet on sale (`tosell = 0`), has a submission date and no refusal reason. The quota also applies when the seller of an existing module with status "Disabled" chooses to submit it again for approval. When the quota is reached, the seller must wait until his pending modules are accepted or refused before submitting new modules, and the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
 | F99 | Other | Any other anomaly noticed on the module page that is not covered by the rules above. | Manual | DoliStore internal rule |
 
 ### JSON response
@@ -102,6 +103,7 @@ JSON response format of an automated check (one response per section, see the ex
 		{"id": "F23", "label": "Critical law violation", "level": "ok", "detail": "", "reason": ""},
 		{"id": "F24", "label": "No virtual service module", "level": "ok", "detail": "", "reason": ""},
 		{"id": "F25", "label": "Quota of new modules on 30 days", "level": "ok", "detail": "1 new module submitted by the seller in the last 30 days (quota: 5)", "reason": ""},
+		{"id": "F26", "label": "Quota of pending modules", "level": "ok", "detail": "1 module submitted by the seller waiting for approval (quota: 5)", "reason": ""},
 		{"id": "F99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }

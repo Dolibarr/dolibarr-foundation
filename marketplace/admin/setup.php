@@ -194,6 +194,12 @@ $itemmaxnewmodules->defaultFieldValue = '5';
 $itemmaxnewmodules->cssClass = 'width50';
 $itemmaxnewmodules->helpText = $langs->trans("MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS_HELP");
 
+// Setup conf for the maximum number of modules a seller can have pending for approval
+$itemmaxpendingmodules = $formSetup->newItem('MARKETPLACE_MAX_MODULES_PENDING_APPROVAL');
+$itemmaxpendingmodules->defaultFieldValue = '0';
+$itemmaxpendingmodules->cssClass = 'width50';
+$itemmaxpendingmodules->helpText = $langs->trans("MARKETPLACE_MAX_MODULES_PENDING_APPROVAL_HELP");
+
 // Setup conf to show a message on the page to submit a new module (the page is reloaded on change to show or hide the message field)
 $itemshowmessage = $formSetup->newItem('MARKETPLACE_SHOW_MESSAGE_ON_NEW_MODULE_PAGE')->setAsYesNo();
 $itemshowmessage->fieldParams['forcereload'] = 1;
