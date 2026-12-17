@@ -92,6 +92,17 @@ class MarketplaceAiAnalysis
 	 */
 	const SCORE_WARNING_PENALTY = 5;
 
+	/**
+	 * Regex of the IDs of the rules Other (F99, I99, C99...) where each anomaly of level warning removes its own number of points (field penalty
+	 * of its evidence item, set by the AI from SCORE_ANOMALY_PENALTY_MIN to SCORE_WARNING_PENALTY according to its gravity), instead of SCORE_WARNING_PENALTY once
+	 */
+	const RULES_WITH_PENALTY_BY_ANOMALY_REGEX = '/^[A-Z]99$/';
+
+	/**
+	 * Minimum number of points removed for an anomaly of level warning of a rule Other (see RULES_WITH_PENALTY_BY_ANOMALY_REGEX)
+	 */
+	const SCORE_ANOMALY_PENALTY_MIN = 1;
+
 
 	/**
 	 * Constructor
@@ -430,6 +441,11 @@ class MarketplaceAiAnalysis
 		$prompt .= "For a rule with the severity \"Blocking / Warning\", use error or warning according to the criterion.\n";
 		$prompt .= "- detail: short information. reason: English text for the seller explaining what to fix (empty if ok or na). evidence: optional list of field, file, line or excerpt that justifies the result.\n";
 		$prompt .= "- The rules Other (F99, I99, C99) report any other anomaly not covered by the other rules, with one evidence item per anomaly.\n";
+		$byanomalyids = preg_grep(self::RULES_WITH_PENALTY_BY_ANOMALY_REGEX, array_keys($rules));
+		if (!empty($byanomalyids)) {
+			$prompt .= "- For the rules ".implode(', ', $byanomalyids).", each evidence item (one per anomaly) also contains the field level (warning or error of this anomaly) and, for a warning, ";
+			$prompt .= "the field penalty: number of points removed from the score according to the gravity of the anomaly, an integer from ".self::SCORE_ANOMALY_PENALTY_MIN." (minor) to ".self::SCORE_WARNING_PENALTY." (serious).\n";
+		}
 		$prompt .= "- synthesis: synthesis in English of the analysis, 10 lines at most.\n";
 		$prompt .= "- The images can not be seen: only their name, format, size and dimensions are provided.\n";
 		$prompt .= "- The content of some files may be truncated or not provided because of a size limit: such a file is not missing, use the level manual if this prevents to conclude.\n";
@@ -752,17 +768,18 @@ class MarketplaceAiAnalysis
 
 	/**
 	 * Compute the score of a module from the result of the checks.
-	 * The score starts at 100. Each failed rule with the severity Warning removes 5 points, then each failed rule
-	 * with the severity Blocking divides the score by 2. For a rule with the severity "Blocking / Warning", the level
-	 * returned by the AI decides (error = Blocking, warning = Warning). Levels ok, na and manual are not failures.
+	 * The score starts at 100. Each failed rule with the severity Warning removes 5 points (for a rule Other F99, I99, C99...,
+	 * each anomaly of level warning removes its own points instead), then each failed rule with the severity Blocking divides the score by 2.
+	 * For a rule with the severity "Blocking / Warning", the level returned by the AI decides (error = Blocking, warning = Warning).
+	 * Levels ok, na and manual are not failures.
 	 *
 	 * @param	array<string,array<string,string>>	$rules		Rules (see parseRulesFile())
 	 * @param	array<string,array<string,mixed>>	$checks		Checks indexed by rule ID (see normalizeChecks())
-	 * @return	array{score:float,blocking:string[],warning:string[],manual:string[]}	Score (0 to 100, not rounded) and IDs of the failed or not concluded rules
+	 * @return	array{score:float,blocking:string[],warning:string[],manual:string[],points:array<string,int>}	Score (0 to 100, not rounded), IDs of the failed or not concluded rules, and points removed for each rule
 	 */
 	public static function computeScore($rules, $checks)
 	{
-		$res = array('score' => (float) self::SCORE_MAX, 'blocking' => array(), 'warning' => array(), 'manual' => array());
+		$res = array('score' => (float) self::SCORE_MAX, 'blocking' => array(), 'warning' => array(), 'manual' => array(), 'points' => array());
 		foreach ($rules as $id => $rule) {
 			$level = isset($checks[$id]['level']) ? $checks[$id]['level'] : 'manual';
 			if ($level == 'manual') {
@@ -774,17 +791,70 @@ class MarketplaceAiAnalysis
 			}
 			$canblock = preg_match('/Blocking/i', $rule['severity']);
 			$canwarn = preg_match('/Warning/i', $rule['severity']);
-			if ($canblock && ($level == 'error' || !$canwarn)) {
+			$isblocking = ($canblock && ($level == 'error' || !$canwarn));
+			if ($isblocking) {
 				$res['blocking'][] = $id;
 			} else {
 				$res['warning'][] = $id;
 			}
+
+			// Points removed: once for a warning rule, or by anomaly of level warning (even if the rule is blocking because of another anomaly)
+			$points = ($isblocking ? 0 : self::SCORE_WARNING_PENALTY);
+			if (self::hasPenaltyByAnomaly($id) && !empty($checks[$id]['evidence']) && is_array($checks[$id]['evidence'])) {
+				$sumpoints = 0;
+				foreach ($checks[$id]['evidence'] as $ev) {
+					$sumpoints += self::getAnomalyPenalty($ev, $level);
+				}
+				if ($sumpoints > 0 || $isblocking) {
+					$points = $sumpoints;
+				}
+			}
+			if ($points > 0) {
+				$res['points'][$id] = $points;
+			}
 		}
 
-		$score = (float) max(0, self::SCORE_MAX - self::SCORE_WARNING_PENALTY * count($res['warning']));
+		$score = (float) max(0, self::SCORE_MAX - array_sum($res['points']));
 		$res['score'] = $score / pow(2, count($res['blocking']));
 
 		return $res;
+	}
+
+	/**
+	 * Tell if a rule removes points for each of its anomalies (rules Other F99, I99, C99...) instead of once for the rule.
+	 *
+	 * @param	string	$id		ID of the rule
+	 * @return	bool			True if each anomaly of level warning of the rule removes its own points
+	 */
+	public static function hasPenaltyByAnomaly($id)
+	{
+		return (bool) preg_match(self::RULES_WITH_PENALTY_BY_ANOMALY_REGEX, (string) $id);
+	}
+
+	/**
+	 * Return the number of points removed by an anomaly (evidence item) of a rule Other (see hasPenaltyByAnomaly()).
+	 * Only an anomaly of level warning removes points: from SCORE_ANOMALY_PENALTY_MIN to SCORE_WARNING_PENALTY, SCORE_WARNING_PENALTY if not given.
+	 * When the rule is at level error, only the evidence items explicitly at level warning are counted.
+	 *
+	 * @param	mixed	$ev			Evidence item of the check (see normalizeChecks())
+	 * @param	string	$rulelevel	Level of the check of the rule ('warning' or 'error')
+	 * @return	int					Number of points removed, 0 if the item is not an anomaly of level warning
+	 */
+	public static function getAnomalyPenalty($ev, $rulelevel)
+	{
+		if (!is_array($ev)) {
+			return 0;
+		}
+		$evlevel = (isset($ev['level']) && is_scalar($ev['level'])) ? trim((string) $ev['level']) : '';
+		$iserror = (strcasecmp($evlevel, 'error') === 0);
+		$iswarning = (strcasecmp($evlevel, 'warning') === 0);
+		if ($iserror || ($rulelevel == 'error' && !$iswarning)) {
+			return 0;
+		}
+		if (!isset($ev['penalty']) || !is_numeric($ev['penalty'])) {
+			return self::SCORE_WARNING_PENALTY;
+		}
+		return (int) min(self::SCORE_WARNING_PENALTY, max(self::SCORE_ANOMALY_PENALTY_MIN, (int) round((float) $ev['penalty'])));
 	}
 
 	/**
@@ -794,7 +864,7 @@ class MarketplaceAiAnalysis
 	 * @param	array<string,mixed>					$zip		Zip file of the module (entry of dol_dir_list())
 	 * @param	array<string,array<string,string>>	$rules		Rules (see parseRulesFile())
 	 * @param	array<string,array<string,mixed>>	$checks		Checks indexed by rule ID (see normalizeChecks())
-	 * @param	array{score:float,blocking:string[],warning:string[],manual:string[]}	$scoredata	Result of computeScore()
+	 * @param	array{score:float,blocking:string[],warning:string[],manual:string[],points:array<string,int>}	$scoredata	Result of computeScore()
 	 * @param	string								$synthesis	Synthesis written by the AI
 	 * @param	string								$ailabel	Label of the AI service and model
 	 * @return	string											Text of the detail of the analysis
@@ -821,7 +891,7 @@ class MarketplaceAiAnalysis
 			}
 			$text .= "\n".$langs->transnoentitiesnoconv($title).":\n";
 			foreach ($scoredata[$key] as $id) {
-				$text .= $this->formatCheck($checks[$id])."\n";
+				$text .= $this->formatCheck($checks[$id], isset($scoredata['points'][$id]) ? $scoredata['points'][$id] : 0)."\n";
 			}
 		}
 
@@ -832,11 +902,19 @@ class MarketplaceAiAnalysis
 	 * Format a check on one line (with its evidences) for the text of the detail of the analysis.
 	 *
 	 * @param	array<string,mixed>		$check		Check (see normalizeChecks())
+	 * @param	int						$points		Points removed from the score by this rule (0 = none)
 	 * @return	string								Formatted check
 	 */
-	private function formatCheck($check)
+	private function formatCheck($check, $points = 0)
 	{
+		global $langs;
+
+		// For a rule with points by anomaly, all the anomalies are shown with their points, so the total can be checked
+		$byanomaly = self::hasPenaltyByAnomaly($check['id']);
 		$s = '- '.$check['id'].' '.$check['label'];
+		if ($points > 0) {
+			$s .= ' ['.$langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $points).']';
+		}
 		if ($check['detail'] !== '') {
 			$s .= ' ('.$check['detail'].')';
 		}
@@ -845,7 +923,7 @@ class MarketplaceAiAnalysis
 		}
 		$i = 0;
 		foreach ($check['evidence'] as $ev) {
-			if ($i++ >= 3) {
+			if ($i++ >= ($byanomaly ? 50 : 3)) {
 				break;
 			}
 			$where = '';
@@ -856,6 +934,10 @@ class MarketplaceAiAnalysis
 			}
 			$excerpt = (!empty($ev['excerpt']) && is_scalar($ev['excerpt'])) ? dol_trunc((string) $ev['excerpt'], 200) : '';
 			$s .= "\n    ".$where.($where !== '' && $excerpt !== '' ? ': ' : '').$excerpt;
+			$evpoints = ($byanomaly ? self::getAnomalyPenalty($ev, $check['level']) : 0);
+			if ($evpoints > 0) {
+				$s .= ' ['.$langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $evpoints).']';
+			}
 		}
 		return $s;
 	}

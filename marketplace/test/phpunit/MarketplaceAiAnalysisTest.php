@@ -156,6 +156,44 @@ class MarketplaceAiAnalysisTest extends TestCase
 	}
 
 	/**
+	 * Test the points removed by anomaly for the rules Other F99, I99, C99... (1 to 5 points for each anomaly of level warning)
+	 *
+	 * @return	void
+	 */
+	public function testComputeScoreByAnomaly()
+	{
+		$rules = $this->getTestRules();
+		$rules['C99'] = array('label' => 'Other', 'criterion' => '', 'severity' => 'Blocking / Warning', 'verif' => 'AI / Manual');
+
+		// Warning: sum of the penalties of the anomalies, limited from 1 to 5 each, 5 if not given: 100 - (1 + 3 + 5 + 1 + 5) = 85
+		$evidence = array(array('level' => 'warning', 'penalty' => 1), array('penalty' => '3'), array('penalty' => 9), array('penalty' => 0), array('excerpt' => 'no penalty'));
+		$res = MarketplaceAiAnalysis::computeScore($rules, array('C99' => array('level' => 'warning', 'evidence' => $evidence)));
+		$this->assertSame(85.0, $res['score']);
+		$this->assertSame(array('C99' => 15), $res['points']);
+
+		// Warning without anomaly detail: 5 points as for another warning rule, and other rules remove 5 points
+		$res = MarketplaceAiAnalysis::computeScore($rules, array('C99' => array('level' => 'warning', 'evidence' => array()), 'W01' => array('level' => 'warning')));
+		$this->assertSame(90.0, $res['score']);
+		$this->assertSame(array('W01' => 5, 'C99' => 5), $res['points']);
+
+		// Error: divided by 2, and only the anomalies explicitly at level warning remove points: (100 - 2) / 2 = 49
+		$evidence = array(array('level' => 'error', 'penalty' => 5), array('excerpt' => 'no level'), array('level' => 'warning', 'penalty' => 2));
+		$res = MarketplaceAiAnalysis::computeScore($rules, array('C99' => array('level' => 'error', 'evidence' => $evidence)));
+		$this->assertSame(49.0, $res['score']);
+		$this->assertSame(array('C99'), $res['blocking']);
+		$this->assertSame(array('C99' => 2), $res['points']);
+
+		// All the rules Other (ID ending with 99) remove points by anomaly, the other rules remove 5 points once
+		$res = MarketplaceAiAnalysis::computeScore($rules, array('X99' => array('level' => 'warning', 'evidence' => array(array('penalty' => 1), array('penalty' => 1)))));
+		$this->assertSame(98.0, $res['score']);
+		$this->assertTrue(MarketplaceAiAnalysis::hasPenaltyByAnomaly('F99'));
+		$this->assertTrue(MarketplaceAiAnalysis::hasPenaltyByAnomaly('I99'));
+		$this->assertTrue(MarketplaceAiAnalysis::hasPenaltyByAnomaly('C99'));
+		$this->assertFalse(MarketplaceAiAnalysis::hasPenaltyByAnomaly('C21'));
+		$this->assertFalse(MarketplaceAiAnalysis::hasPenaltyByAnomaly('C199'));
+	}
+
+	/**
 	 * Test the extraction of the JSON of the answer of the AI
 	 *
 	 * @return	void

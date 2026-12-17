@@ -508,10 +508,10 @@ if ($canValidate) {
 		print '</td><td>';
 	} else {
 		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ((float) $aiScore <= 50 ? 'danger' : 'success'));
+		print ' <a class="reposition" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=resetaianalysis&token='.newToken()).'">'.img_picto($langs->trans("ResetAIAnalysis"), 'refresh').'</a>';
 		print '</td><td class="nowraponall">';
-		print '<a class="reposition" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=resetaianalysis&token='.newToken()).'">'.img_picto($langs->trans("ResetAIAnalysis"), 'refresh').'</a>';
 		if ($showAiDetail) {
-			print ' &nbsp; <a href="#" id="mkt-aidetail-link">'.$langs->trans("SeeAIAnalysisDetail").'</a>';
+			print '<a href="#" id="mkt-aidetail-link">'.$langs->trans("SeeAIAnalysisDetail").'</a>';
 		}
 	}
 	print '</td></tr>';
