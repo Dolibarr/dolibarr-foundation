@@ -319,6 +319,7 @@ $formSetup->newItem('MARKETPLACE_SELLERS_ORDER_CONFIRMATION_TEMPLATE')->setAsEma
 $formSetup->newItem('additionalProductInCard')->setAsTitle();
 
 $additionalProductInCard = $formSetup->newItem('MARKETPLACE_ADDITIONAL_PRODUCT_IN_CART_ID')->setAsProduct();
+$additionalProductInCard->cssClass = 'maxwidth500';
 
 $additionalProductPricePercent = $formSetup->newItem('MARKETPLACE_ADDITIONAL_PRODUCT_TOTAL_PERCENT');
 $additionalProductPricePercent->fieldAttr['placeholder'] = '%';
@@ -328,7 +329,8 @@ $additionalProductCountries->fieldAttr['placeholder'] = 'fr,es,be,it,...';
 
 // Setup configuration for "Product for Shipping Fees"
 $formSetup->newItem('MARKETPLACE_SHIPPING_FEES_PRODUCT')->setAsTitle();
-$formSetup->newItem('MARKETPLACE_SHIPPING_FEES_PRODUCT_ID')->setAsProduct();
+$itemshippingfeesproduct = $formSetup->newItem('MARKETPLACE_SHIPPING_FEES_PRODUCT_ID')->setAsProduct();
+$itemshippingfeesproduct->cssClass = 'maxwidth500';
 
 // Setup conf others
 $formSetup->newItem('otherSetups')->setAsTitle();
@@ -339,7 +341,8 @@ if (method_exists($itemminprice, 'setAsPrice')) {
 $itemMinimumAmountForPayment->defaultFieldValue = '50';
 
 // Setup conf for the product to use on supplier invoices of commission requests
-$formSetup->newItem('MARKETPLACE_COMMISSION_REQUEST_SUPPLIER_INVOICE_PRODUCT_ID')->setAsProduct();
+$itemcommissionproduct = $formSetup->newItem('MARKETPLACE_COMMISSION_REQUEST_SUPPLIER_INVOICE_PRODUCT_ID')->setAsProduct();
+$itemcommissionproduct->cssClass = 'maxwidth500';
 
 /*
 // Setup conf MARKETPLACE_MYPARAM10

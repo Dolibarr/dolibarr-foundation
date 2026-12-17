@@ -1,0 +1,148 @@
+# This is a basic workflow to help you get started with Actions
+name: phpcs
+
+permissions:
+  contents: read
+  pull-requests: read # to get the list of files of the PR (.github/actions/changed)
+
+
+# Controls when the workflow will run
+on:
+  # Triggers the workflow on push or pull request events but only for the develop branch.
+  # A change that carries no PHP is left out: the files of the pull request drive phpcs itself, but
+  # var-dump-check, parallel-lint and actionlint read the whole tree on every event, and
+  # documentation, communication resources (images, videos, ...) or an issue template give none of
+  # them anything to read. The workflow files stay in: actionlint is here for them.
+  push:
+    branches: [ develop ]
+    paths:
+      - '**.php'
+      - 'dev/setup/codesniffer/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/changed.map'
+
+  pull_request:
+    branches: [ develop ]
+    paths:
+      - '**.php'
+      - 'dev/setup/codesniffer/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/changed.map'
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+
+concurrency:
+  group: phpcs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # actionlint reads the workflow files themselves: expressions, contexts, action inputs, matrix
+  # keys. Pinned, so an upstream release never turns this job red on its own.
+  ACTIONLINT_VERSION: 1.7.7
+  # What phpcs never reads. One list, used by both phpcs runs and by the filter of the pull request
+  # files: a pull request whose PHP files are all in here leaves phpcs nothing, and phpcs fails on that.
+  # includes/ holds the external libraries of the modules, and other/, contests/ and courses/ are archives
+  # of third party code (old web sites, PrestaShop and Joomla themes): none of them follows the Dolibarr rules.
+  PHPCS_IGNORE: '*/tx/*,*/vendor/*,*/includes/*,*/other/*,*/contests/*,*/courses/*'
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  # This workflow contains a single job called "build"
+  build:
+    # The type of runner that the job will run on
+    runs-on: ubuntu-latest
+
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - uses: actions/checkout@v7
+      - name: Setup PHP
+        id: setup-php
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          # The three tools below parse PHP, they do not run it: an extension listed here only makes
+          # the runner build an extension that no check ever loads.
+          extensions: mbstring, xml
+          tools: php-parallel-lint/php-var-dump-check, parallel-lint, cs2pr, phpcs
+      - name: What the change touches
+        id: changed
+        uses: ./.github/actions/changed
+
+      - name: What has to be checked
+        # phpcs reads every PHP file of the repository, and that grows with each module added. On a
+        # pull request the files of the pull request are enough: what lands on develop is checked
+        # whole, and so is a change to the ruleset, which can turn a file nobody touched red.
+        id: scope
+        env:
+          ALL_KINDS: ${{ steps.changed.outputs.all }}
+          KINDS: ${{ steps.changed.outputs.kinds }}
+          FILES: ${{ steps.changed.outputs.files }}
+        run: |
+          set -uo pipefail
+          if [ "$ALL_KINDS" = "true" ]; then
+            echo "mode=all" >> "$GITHUB_OUTPUT"
+            echo "workflows=yes" >> "$GITHUB_OUTPUT"
+            echo "The whole repository is checked."
+            exit 0
+          fi
+          if grep -qE '^(dev/setup/codesniffer/|\.github/workflows/phpcs\.yml$)' "$FILES"; then
+            echo "mode=all" >> "$GITHUB_OUTPUT"
+            echo "The ruleset itself changed: the whole repository is checked."
+          else
+            # A pull request that deletes or renames a PHP file lists a path that is gone, and
+            # phpcs stops the job on it ("The file ... does not exist"). What left has nothing
+            # to check, so only the files still on disk are handed over.
+            grep -E '\.php$' "$FILES" | while IFS= read -r file; do
+              [ -f "$file" ] && printf '%s\n' "$file"
+            done > changed-php.txt || true
+            # phpcs matches an --ignore pattern anywhere in the path, hence the leading "*/".
+            IFS=, read -ra ignore <<< "$PHPCS_IGNORE"
+            while IFS= read -r file; do
+              for pattern in "${ignore[@]}"; do
+                pattern="${pattern#\*}"
+                # shellcheck disable=SC2254 # the pattern is a glob on purpose
+                case "/$file" in */${pattern#/}) continue 2 ;; esac
+              done
+              printf '%s\n' "$file"
+            done < changed-php.txt > phpcs-files.txt
+            if [ -s phpcs-files.txt ]; then
+              echo "mode=list" >> "$GITHUB_OUTPUT"
+            elif [ -s changed-php.txt ]; then
+              echo "mode=excluded" >> "$GITHUB_OUTPUT"
+              echo "Every PHP file changed is one phpcs ignores ($PHPCS_IGNORE)."
+            else
+              echo "mode=none" >> "$GITHUB_OUTPUT"
+              echo "No PHP file changed."
+            fi
+          fi
+          if [ "$(jq -n --argjson k "$KINDS" '$k | index("ci") != null')" = "true" ]; then
+            echo "workflows=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run PHPCS
+        if: ${{ steps.scope.outputs.mode == 'all' }}
+        run: phpcs -q --report=checkstyle --standard=dev/setup/codesniffer/ruleset.xml --extensions=php --ignore="$PHPCS_IGNORE" . | cs2pr --graceful-warnings
+      - name: Run PHPCS on the files of the pull request
+        if: ${{ steps.scope.outputs.mode == 'list' }}
+        run: phpcs -q --report=checkstyle --standard=dev/setup/codesniffer/ruleset.xml --extensions=php --ignore="$PHPCS_IGNORE" --file-list=phpcs-files.txt | cs2pr --graceful-warnings
+      - name: Run VarDump Check
+        # The archives of third party code are left out (see PHPCS_IGNORE), and so is dev/, whose command line tools print on purpose.
+        run: var-dump-check --extensions php --tracy --exclude captureserver/core/includes/ --exclude other/ --exclude contests/ --exclude courses/ --exclude dev/ .
+      - name: Run Parallel Lint
+        run: parallel-lint --exclude captureserver/core/includes/ --exclude other/ --exclude contests/ --exclude courses/ .
+      - name: Lint the workflow files
+        # shellcheck is left out on purpose: it reports on the shell of every run block, which is
+        # not what this step is here for. What it checks is the workflow itself - an expression on
+        # a context that does not exist, an input an action does not take, a key YAML reads twice.
+        if: ${{ steps.scope.outputs.workflows == 'yes' }}
+        run: |
+          set -euo pipefail
+          curl -sSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            | tar xz actionlint
+          ./actionlint -shellcheck= -pyflakes=
+          echo "The workflow files are well formed."
