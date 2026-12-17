@@ -85,7 +85,7 @@ class MarketplaceAiAnalysis
 	/**
 	 * Score given when no rule failed (start of the count)
 	 */
-	const SCORE_MAX = 99;
+	const SCORE_MAX = 100;
 
 	/**
 	 * Points removed from the score for each failed rule with the severity Warning
@@ -107,6 +107,7 @@ class MarketplaceAiAnalysis
 	 * Scheduled job: run the AI control of the next module that has not been controlled yet (no score).
 	 * Order: the modules never analyzed before the modules whose last analysis failed, then the modules pending
 	 * validation (oldest request first) before the modules on sale (oldest module first).
+	 * A module with a blocking error of the automatic checks (see marketplaceValidationChecks()) is not controlled.
 	 * The AI control of a module is reset when it is submitted again for approval (see the trigger of the module).
 	 *
 	 * @return	int		0 if OK (including when there is nothing to do), <0 if KO
@@ -128,10 +129,8 @@ class MarketplaceAiAnalysis
 			return -1;
 		}
 
-		$rulesfile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
-		$rules = self::parseRulesFile($rulesfile, 'AI');
+		$rules = $this->loadRules();
 		if (empty($rules)) {
-			$this->error = $langs->trans('MarketplaceAIAnalysisNoRules', $rulesfile);
 			return -1;
 		}
 
@@ -144,9 +143,8 @@ class MarketplaceAiAnalysis
 		$efScore = marketplaceCol('aiscore');
 		$efDetail = marketplaceCol('aidetail');
 		$efSub = marketplaceCol('submitted');
-		$efReason = marketplaceCol('reason');
-		// Same definition of a pending module as the list of the modules to validate (see marketplaceGetListIds())
-		$sqlPending = "p.tosell = 0 AND (".$efReason." IS NULL OR ".$efReason." = '') AND ".$efSub." IS NOT NULL";
+		// Same definition of a pending module as the list of the modules to validate
+		$sqlPending = marketplaceSqlPending();
 
 		$sql = "SELECT p.rowid FROM ".$this->db->prefix()."product as p";
 		$sql .= " LEFT JOIN ".$this->db->prefix()."product_extrafields as ef ON ef.fk_object = p.rowid";
@@ -170,14 +168,21 @@ class MarketplaceAiAnalysis
 		}
 		$this->db->free($resql);
 
-		// Take the first module that has a zip file
+		// Take the first module that has no blocking error of the automatic checks and that has a zip file
 		$product = null;
 		$zip = null;
 		$images = array();
 		$skipped = array();
+		$excluded = array();
 		foreach ($ids as $id) {
 			$tmpproduct = new Product($this->db);
 			if ($tmpproduct->fetch($id) <= 0) {
+				continue;
+			}
+			// A module that can't be published because of a blocking error of the automatic checks is not worth an AI control
+			$autochecks = marketplaceValidationChecks($this->db, $tmpproduct);
+			if (!marketplaceChecksAreValid($autochecks)) {
+				$excluded[] = $tmpproduct->ref;
 				continue;
 			}
 			$files = marketplaceGetFiles($tmpproduct);
@@ -192,6 +197,9 @@ class MarketplaceAiAnalysis
 			break;
 		}
 
+		if (!empty($excluded)) {
+			$this->output .= $langs->trans('MarketplaceAIAnalysisSkippedBlockingErrors', count($excluded), implode(', ', array_slice($excluded, 0, 20)).(count($excluded) > 20 ? ', ...' : ''))."\n";
+		}
 		if (!empty($skipped)) {
 			$this->output .= $langs->trans('MarketplaceAIAnalysisSkippedNoZip', implode(', ', $skipped))."\n";
 		}
@@ -213,13 +221,69 @@ class MarketplaceAiAnalysis
 	}
 
 	/**
+	 * Run now the AI control of a given module (for example from its validation card) and store its result.
+	 * Unlike the scheduled job, a failure is not stored into the module, it is only returned.
+	 *
+	 * @param	Product		$product	Module (service) loaded with fetch()
+	 * @return	float|int				Score (0 to 100) if OK, <0 if KO (error into $this->error)
+	 */
+	public function analyzeOneModule($product)
+	{
+		global $langs;
+
+		dol_include_once('/marketplace/lib/marketplace.lib.php');
+
+		$langs->loadLangs(array('marketplace@marketplace'));
+
+		$this->output = '';
+		$this->error = '';
+		$this->errors = array();
+
+		if (!isModEnabled('ai')) {
+			$this->error = $langs->trans('MarketplaceAIModuleNotEnabled');
+			return -1;
+		}
+
+		$rules = $this->loadRules();
+		if (empty($rules)) {
+			return -1;
+		}
+
+		$files = marketplaceGetFiles($product);
+		if (empty($files['zips'])) {
+			$this->error = $langs->trans('AIAnalysisNoZipFile', dol_print_date(dol_now(), 'dayhour', 'tzuserrel'));
+			return -1;
+		}
+
+		return $this->analyzeModule($product, $this->getMostRecentFile($files['zips']), $files['images'], $rules);
+	}
+
+	/**
+	 * Load the rules to check by the AI from the file doc/dolistore_rules.md
+	 *
+	 * @return	array<string,array<string,string>>	Rules (see parseRulesFile()), empty array if no rule found (error into $this->error)
+	 */
+	private function loadRules()
+	{
+		global $langs;
+
+		$rulesfile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
+		$rules = self::parseRulesFile($rulesfile, 'AI');
+		if (empty($rules)) {
+			$this->error = $langs->trans('MarketplaceAIAnalysisNoRules', $rulesfile);
+		}
+
+		return $rules;
+	}
+
+	/**
 	 * Run the AI control of one module and store its result into the extrafields of the module.
 	 *
 	 * @param	Product								$product	Module (service) loaded with fetch()
 	 * @param	array<string,mixed>					$zip		Zip file of the module (entry of dol_dir_list())
 	 * @param	array<int,array<string,mixed>>		$images		Image files of the module (entries of dol_dir_list())
 	 * @param	array<string,array<string,string>>	$rules		Rules to check (see parseRulesFile())
-	 * @return	float|int										Score (0 to 99) if OK, <0 if KO (error into $this->error)
+	 * @return	float|int										Score (0 to 100) if OK, <0 if KO (error into $this->error)
 	 */
 	public function analyzeModule($product, $zip, $images, $rules)
 	{
@@ -427,9 +491,26 @@ class MarketplaceAiAnalysis
 			$out .= $label.": ".marketplaceExtra($product, $alias)."\n";
 		}
 
-		$cat = new Categorie($this->db);
-		$cats = $cat->containing($product->id, Categorie::TYPE_PRODUCT, 'label');
-		$out .= "Categories: ".(is_array($cats) ? implode(', ', $cats) : '')."\n";
+		// Categories added automatically by the website (marketplace root, versions and V* tags, promotion) are not chosen by the seller, so they are not counted by the rule F12
+		$versionsCatId = getDolGlobalInt('MARKETPLACE_VERSIONS_CATEGORY_ID');
+		$autoCatIds = array(getDolGlobalInt('MARKETPLACE_ROOT_CATEGORY_ID'), $versionsCatId, getDolGlobalInt('MARKETPLACE_SPECIAL_CATEGORY_ID'));
+		$sellerCats = array();
+		$autoCats = array();
+		$sql = "SELECT c.rowid, c.label, c.fk_parent FROM ".$this->db->prefix()."categorie_product as cp";
+		$sql .= " INNER JOIN ".$this->db->prefix()."categorie as c ON c.rowid = cp.fk_categorie";
+		$sql .= " WHERE cp.fk_product = ".((int) $product->id);
+		$sql .= " AND c.entity IN (".getEntity('category').")";
+		$sql .= " ORDER BY c.label";
+		$resql = $this->db->query($sql);
+		while ($resql && ($obj = $this->db->fetch_object($resql))) {
+			if (in_array((int) $obj->rowid, $autoCatIds, true) || ($versionsCatId > 0 && (int) $obj->fk_parent === $versionsCatId) || preg_match('/^V\d+$/i', (string) $obj->label)) {
+				$autoCats[] = $obj->label;
+			} else {
+				$sellerCats[] = $obj->label;
+			}
+		}
+		$out .= "Categories: ".implode(', ', $sellerCats)."\n";
+		$out .= "Categories added automatically by the website (marketplace, versions, promotion), not counted: ".implode(', ', $autoCats)."\n";
 
 		$out .= "Default description:\n".$product->description."\n";
 		$product->getMultiLangs();
@@ -671,13 +752,13 @@ class MarketplaceAiAnalysis
 
 	/**
 	 * Compute the score of a module from the result of the checks.
-	 * The score starts at 99. Each failed rule with the severity Warning removes 5 points, then each failed rule
+	 * The score starts at 100. Each failed rule with the severity Warning removes 5 points, then each failed rule
 	 * with the severity Blocking divides the score by 2. For a rule with the severity "Blocking / Warning", the level
 	 * returned by the AI decides (error = Blocking, warning = Warning). Levels ok, na and manual are not failures.
 	 *
 	 * @param	array<string,array<string,string>>	$rules		Rules (see parseRulesFile())
 	 * @param	array<string,array<string,mixed>>	$checks		Checks indexed by rule ID (see normalizeChecks())
-	 * @return	array{score:float,blocking:string[],warning:string[],manual:string[]}	Score (0 to 99, not rounded) and IDs of the failed or not concluded rules
+	 * @return	array{score:float,blocking:string[],warning:string[],manual:string[]}	Score (0 to 100, not rounded) and IDs of the failed or not concluded rules
 	 */
 	public static function computeScore($rules, $checks)
 	{

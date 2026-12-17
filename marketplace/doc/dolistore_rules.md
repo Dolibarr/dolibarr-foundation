@@ -20,11 +20,11 @@ If a blocking rule is not respected, the module is not validated, or it is disab
 
 Score of the AI control (computed by the scheduled job of the marketplace module and stored in the fields *AI control score* and *AI analysis detail* of the module):
 - Only the rules with **AI** in the **Verif.** column are evaluated.
-- The score starts at 99. Each rule of severity **Warning** that is not respected removes 5 points, then each rule of severity **Blocking** that is not respected divides the score by 2.
+- The score starts at 100. Each rule of severity **Warning** that is not respected removes 5 points, then each rule of severity **Blocking** that is not respected divides the score by 2.
 - For a rule of severity *Blocking / Warning*, the level returned by the AI decides (`error` = Blocking, `warning` = Warning). The levels `ok`, `na` and `manual` do not change the score.
-- The score is a decimal number between 0 (bad) and 99 (no failed rule). Example: 2 warnings and 1 blocking failure give (99 - 2 × 5) / 2 = 44.5.
-- The modules waiting for validation are controlled first, then the modules on sale. The score is reset when a module is submitted again for approval, so it is computed again on the new version.
-- **A module with a score lower than 50 is not validated.**
+- The score is a decimal number between 0 (bad) and 100 (no failed rule). Example: 2 warnings and 1 blocking failure give (100 - 2 × 5) / 2 = 45.
+- The modules waiting for validation are controlled first, then the modules on sale. A module with a blocking error of the automatic checks (rules with **Auto** in the **Verif.** column) is not controlled by the scheduled job, since it can't be published anyway: it is controlled once these errors are fixed. The score is reset when a module is submitted again for approval, so it is computed again on the new version.
+- **A module with a score lower than or equal to 50 is not validated.**
 
 JSON response format of an automated check (one response per section, see the example at the end of each section):
 - `section`: `module_page`, `images` or `code`.
@@ -49,7 +49,7 @@ JSON response format of an automated check (one response per section, see the ex
 | F08 | Recent enough compatibility | A module "best supported" by a Dolibarr version more than 10 major versions behind, or compatible only with versions older than 10 years, may be disabled. If a module is not made compatible within 8 months after a new Dolibarr release, a similar module from another seller may be accepted. | Warning | Manual | ToU S3-D, S4 |
 | F09 | Required field *How to contact support* | State whether support is available and through which channel. Paid module: a valid contact is mandatory (working email or support page on the seller's website). Free module: the mention "No support available" is allowed. | Blocking | Auto | ToU S3-A, Wiki *Support*, `CheckRequired` |
 | F10 | Required field *Keywords* | Keywords filled in. | Blocking | Auto | `CheckRequired` |
-| F12 | Categories | Categories strictly related to the function of the module, 3 at most. | Blocking | AI | ToU S3-A |
+| F12 | Categories | Categories strictly related to the function of the module, 3 at most. The categories added automatically by the website are not counted: the version categories `V*` (e.g. V16, V17...) and their parent category (`MARKETPLACE_VERSIONS_CATEGORY_ID`), the root category of the marketplace (`MARKETPLACE_ROOT_CATEGORY_ID`) and the category of the promotions (`MARKETPLACE_SPECIAL_CATEGORY_ID`). | Blocking | AI | ToU S3-A |
 | F13 | Price filled in | Price filled in (0 is accepted for a free module). | Warning | Auto | `CheckPrice` |
 | F14 | Validity duration | Validity duration of the access to updates and downloads filled in, and equal to 0 (lifetime access) or at least N days, where N is the value of the parameter `MARKETPLACE_MIN_VALIDITY_DURATION` of the marketplace module (365 by default or if the value is not known, 0 = no minimum). This minimum is also checked by the website when the module is created or updated. | Blocking | Auto | DoliStore internal rule, `CheckValidity` |
 | F15 | Seller linked | Exactly one seller linked to the module (none = blocking, several = warning). | Blocking / Warning | Auto | `CheckSeller` |

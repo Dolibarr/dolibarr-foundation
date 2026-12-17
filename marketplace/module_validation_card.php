@@ -29,6 +29,8 @@
  * - validate  : sets the product on sale (blocked if a check is in error)
  * - refuse    : keeps the product off sale and stores the reason
  * - unpublish : sets an online product off sale and stores the reason
+ * - resetaianalysis : clears the AI control score and detail, so the module is analyzed again by the scheduled job (GET + CSRF token)
+ * - doaicontrol : runs now the AI control of the module and stores its score and detail (GET + CSRF token)
  */
 
 // Load Dolibarr environment
@@ -141,6 +143,52 @@ if ($action == 'update_extras' && $_SERVER['REQUEST_METHOD'] == 'POST') {
 		header("Location: ".$urlCard.$object->id);
 		exit;
 	}
+}
+
+// Reset the AI analysis (score and detail), so the scheduled job analyzes the module again
+if ($action == 'resetaianalysis') {
+	if (!$canValidate) {
+		accessforbidden();
+	}
+	if (GETPOST('token') != currentToken()) {
+		accessforbidden('Bad token');
+	}
+	$object->array_options['options_'.$mktKeys['aiscore']] = '';
+	$object->array_options['options_'.$mktKeys['aidetail']] = '';
+	$result = $object->updateExtraField($mktKeys['aiscore'], null, $user);
+	if ($result >= 0) {
+		$result = $object->updateExtraField($mktKeys['aidetail'], null, $user);
+	}
+	if ($result < 0) {
+		setEventMessages($object->error, $object->errors, 'errors');
+		$action = '';
+	} else {
+		dol_syslog("AI analysis of module id=".$object->id." reset by user ".$user->login);
+		setEventMessages($langs->trans("AIAnalysisReset"), null, 'mesgs');
+		header("Location: ".$urlCard.$object->id);
+		exit;
+	}
+}
+
+// Run now the AI control of the module (it may take several minutes, the page shows an hourglass meanwhile)
+if ($action == 'doaicontrol') {
+	if (!$canValidate || !isModEnabled('ai')) {
+		accessforbidden();
+	}
+	if (GETPOST('token') != currentToken()) {
+		accessforbidden('Bad token');
+	}
+	dol_include_once('/marketplace/class/marketplaceaianalysis.class.php');
+	@set_time_limit(getDolGlobalInt('MARKETPLACE_AI_ANALYSIS_TIMEOUT', MarketplaceAiAnalysis::DEFAULT_TIMEOUT) + 120);
+	$aiAnalysis = new MarketplaceAiAnalysis($db);
+	$result = $aiAnalysis->analyzeOneModule($object);
+	if ($result < 0) {
+		setEventMessages($langs->trans("MarketplaceAIAnalysisModuleFailed", $object->ref, $object->id), array($aiAnalysis->error), 'errors');
+	} else {
+		setEventMessages($langs->trans("MarketplaceAIAnalysisModuleDone", $object->ref, $object->id, price(price2num($result, 2), 0, $langs, 0, 0, -2)), null, 'mesgs');
+	}
+	header("Location: ".$urlCard.$object->id);
+	exit;
 }
 
 if (in_array($action, array('validate', 'refuse', 'unpublish')) && $_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -271,6 +319,7 @@ button.button.smallpaddingimp.mkt-reasonbtn{margin:2px 4px 2px 0;padding:2px 6px
 .mkt-thumb{cursor:zoom-in;display:block;border:1px solid #ddd;border-radius:3px;overflow:hidden}
 .mkt-thumb:hover{border-color:var(--colorbacktitle1,#263c5c);opacity:.9}
 .mkt-thumb.mkt-cover{border:3px solid #25a580}
+#mkt-scores td{padding:2px 8px 2px 0}
 #mkt-lb{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.86);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #mkt-lb.open{display:flex}
 #mkt-lb-stage{position:relative;display:flex;align-items:center;justify-content:center;width:100%;flex:1;min-height:0}
@@ -435,34 +484,50 @@ if ($canValidate) {
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-actions" class="mkt-anchor">'.$langs->trans("ModuleActions").'</th></tr>';
 
 	print '<tr class="oddeven"><td>';
-	// AI control score of the module (a module with a score lower than 50 is not validated), with a "?" picto to show the validation rules (doc/dolistore_rules.md) in a popup
+	// AI control score of the module (a module with a score lower than or equal to 50 is not validated), with a "?" picto to show the validation rules (doc/dolistore_rules.md) in a popup
 	$aiScore = marketplaceExtra($object, 'aiscore');
 	$aiDetail = (string) marketplaceExtra($object, 'aidetail');
 	$showAiDetail = (!is_null($aiScore) && $aiScore !== '' && $aiDetail !== '');
 	$rulesFile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
 	$rulesHtml = '';
-	print '<div>';
+	// Table of 3 columns (label, value, links), so the values of the 2 lines are aligned on the left
+	print '<table id="mkt-scores" class="nobordernopadding marginbottomonly">';
+	print '<tr><td class="nowraponall">';
 	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AIControlScoreHelp")).'">'.$langs->trans("AIControlScore").'</span>';
 	if (dol_is_file($rulesFile)) {
 		$rulesHtml = dolMd2Html((string) file_get_contents($rulesFile));
 		$rulesHtml = str_replace('<a href=', '<a target="_blank" rel="noopener noreferrer" href=', $rulesHtml);
-		print ' <a href="#" id="mkt-rules-link">'.img_picto($langs->trans("SeeFullListOfRules"), 'help').'</a> ';
+		print ' <a href="#" id="mkt-rules-link">'.img_picto($langs->trans("SeeFullListOfRules"), 'help').'</a>';
 	}
-	print ': ';
+	print '</td><td class="nowraponall">';
 	if (is_null($aiScore) || $aiScore === '') {
 		print '<span class="opacitymedium">'.$langs->trans("AIControlNotDoneYet").'</span>';
+		if (isModEnabled('ai')) {
+			print ' - <a id="mkt-aicontrol-link" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=doaicontrol&token='.newToken()).'">'.$langs->trans("DoAIControlNow").'</a>';
+		}
+		print '</td><td>';
 	} else {
-		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ((float) $aiScore < 50 ? 'danger' : 'success'));
+		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ((float) $aiScore <= 50 ? 'danger' : 'success'));
+		print '</td><td class="nowraponall">';
+		print '<a class="reposition" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=resetaianalysis&token='.newToken()).'">'.img_picto($langs->trans("ResetAIAnalysis"), 'refresh').'</a>';
 		if ($showAiDetail) {
 			print ' &nbsp; <a href="#" id="mkt-aidetail-link">'.$langs->trans("SeeAIAnalysisDetail").'</a>';
 		}
 	}
-	print '</div>';
+	print '</td></tr>';
 	// Number of errors and warnings of the automatic checks (same badges as the title bar)
-	print '<div class="marginbottomonly">';
-	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AutomaticChecksHelp")).'">'.$langs->trans("ValidationChecks").'</span>: ';
+	print '<tr><td class="nowraponall">';
+	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AutomaticChecksHelp")).'">'.$langs->trans("ValidationChecks").'</span>';
+	print '</td><td class="nowraponall">';
 	print '<span class="badge badge-status8">'.$nbErr.' '.$langs->trans("Errors").'</span> <span class="badge badge-status1">'.$nbWarn.' '.$langs->trans("Warnings").'</span>';
-	print '</div>';
+	print '</td><td></td></tr>';
+	// Last reason of refusal or unpublication, kept when the module is submitted again, to help the validation of the new request
+	$lastReason = (string) marketplaceExtra($object, 'reason');
+	if (trim($lastReason) !== '') {
+		print '<tr><td class="nowraponall tdtop">'.$langs->trans("LastReasonDisabled").'</td>';
+		print '<td colspan="2">'.dol_nl2br(dolPrintText($lastReason)).'</td></tr>';
+	}
+	print '</table>';
 
 	// Buttons that fill the reason (from the checks or from predefined texts)
 	print '<div class="opacitymedium">'.$langs->trans("ReasonQuickFill").'</div>';
@@ -517,6 +582,20 @@ $(document).ready(function() {
 	$("#mkt-rules-link").on("click", function(e) {
 		e.preventDefault();
 		$("#mkt-rules").dialog({modal: true, width: Math.min(1200, window.innerWidth - 40), height: window.innerHeight - 100, title: "'.dol_escape_js($langs->transnoentities("DoliStoreValidationRules")).'"});
+	});
+});
+</script>';
+	}
+
+	// The AI control may take several minutes: show an hourglass and forbid a second click while the page is loading
+	if (isModEnabled('ai')) {
+		print '<script nonce="'.getNonce().'">
+$(document).ready(function() {
+	$("#mkt-aicontrol-link").on("click", function() {
+		if ($(this).data("running")) { return false; }
+		$(this).data("running", 1).css("pointer-events", "none");
+		$(this).html("'.dol_escape_js(img_picto('', 'fa-hourglass-half', 'class="pictofixedwidth"').dol_escape_htmltag($langs->transnoentities("AIControlInProgress"))).'");
+		$("body").css("cursor", "wait");
 	});
 });
 </script>';

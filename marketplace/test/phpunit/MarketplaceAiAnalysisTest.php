@@ -114,22 +114,22 @@ class MarketplaceAiAnalysisTest extends TestCase
 
 		// All ok, or not applicable, or not concluded: no penalty
 		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'ok', 'B02' => 'na', 'W01' => 'ok', 'W02' => 'manual', 'X99' => 'ok')));
-		$this->assertSame(99.0, $res['score']);
+		$this->assertSame(100.0, $res['score']);
 		$this->assertSame(array('W02'), $res['manual']);
 
 		// A rule without answer is not concluded
 		$res = MarketplaceAiAnalysis::computeScore($rules, array());
-		$this->assertSame(99.0, $res['score']);
+		$this->assertSame(100.0, $res['score']);
 		$this->assertCount(5, $res['manual']);
 
 		// Each failed warning rule removes 5 points, whatever the level returned
 		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'ok', 'B02' => 'ok', 'W01' => 'warning', 'W02' => 'error', 'X99' => 'ok')));
-		$this->assertSame(89.0, $res['score']);
+		$this->assertSame(90.0, $res['score']);
 		$this->assertSame(array('W01', 'W02'), $res['warning']);
 
 		// Each failed blocking rule divides the score by 2, whatever the level returned
 		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'error', 'B02' => 'warning', 'W01' => 'ok', 'W02' => 'ok', 'X99' => 'ok')));
-		$this->assertSame(24.75, $res['score']);
+		$this->assertSame(25.0, $res['score']);
 		$this->assertSame(array('B01', 'B02'), $res['blocking']);
 
 		// Rule "Blocking / Warning": the level decides
@@ -138,9 +138,11 @@ class MarketplaceAiAnalysisTest extends TestCase
 		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('X99' => 'error')));
 		$this->assertSame(array('X99'), $res['blocking']);
 
-		// Warnings are removed first, then the score is divided, without rounding: (99 - 2 * 5) / 2 = 44.5
+		// Warnings are removed first, then the score is divided: (100 - 2 * 5) / 2 = 45, and without rounding: (100 - 3 * 5) / 4 = 21.25
 		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'error', 'B02' => 'ok', 'W01' => 'warning', 'W02' => 'warning', 'X99' => 'ok')));
-		$this->assertSame(44.5, $res['score']);
+		$this->assertSame(45.0, $res['score']);
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'error', 'B02' => 'error', 'W01' => 'warning', 'W02' => 'warning', 'X99' => 'warning')));
+		$this->assertSame(21.25, $res['score']);
 
 		// The score is never negative
 		$manyrules = array();

@@ -168,6 +168,47 @@ function marketplaceCol($alias)
 }
 
 /**
+ * Get the SQL condition that is true when a module with a deactivation reason was submitted again for approval after
+ * its last refusal or unpublication (event MKT_REFUSE or MKT_UNPUBLISH). For queries using the aliases "p" and "ef".
+ * The reason is kept to help the validation of the new request. Never NULL, so it can be negated.
+ *
+ * @return string	SQL condition
+ */
+function marketplaceSqlResubmitted()
+{
+	$efSub = marketplaceCol('submitted');
+	$sqlLastRefusal = "SELECT MAX(a.datep) FROM ".MAIN_DB_PREFIX."actioncomm as a";
+	$sqlLastRefusal .= " WHERE a.fk_element = p.rowid AND a.elementtype = 'product' AND a.code IN ('MKT_REFUSE', 'MKT_UNPUBLISH')";
+	// With no refusal event (refusal made before the events were recorded), the module stays refused
+	return "(".$efSub." IS NOT NULL AND ".$efSub." > COALESCE((".$sqlLastRefusal."), ".$efSub."))";
+}
+
+/**
+ * Get the SQL condition of the modules pending validation: not on sale, with a request date, and with no deactivation
+ * reason or submitted again after their last refusal. For queries using the aliases "p" (product) and "ef" (extrafields).
+ *
+ * @return string	SQL condition
+ */
+function marketplaceSqlPending()
+{
+	$efSub = marketplaceCol('submitted');
+	$efReason = marketplaceCol('reason');
+	return "(p.tosell = 0 AND ".$efSub." IS NOT NULL AND (".$efReason." IS NULL OR ".$efReason." = '' OR ".marketplaceSqlResubmitted()."))";
+}
+
+/**
+ * Get the SQL condition of the modules refused or unpublished: not on sale, with a deactivation reason, and not
+ * submitted again since. For queries using the aliases "p" (product) and "ef" (extrafields).
+ *
+ * @return string	SQL condition
+ */
+function marketplaceSqlRefused()
+{
+	$efReason = marketplaceCol('reason');
+	return "(p.tosell = 0 AND ".$efReason." IS NOT NULL AND ".$efReason." <> '' AND NOT ".marketplaceSqlResubmitted().")";
+}
+
+/**
  * Get the value of a marketplace extrafield from a loaded product.
  * The product must have been loaded with fetch() (which loads the extrafields).
  *
@@ -540,8 +581,8 @@ function marketplaceGetQuickReasons()
  * Used for the previous/next navigation of the validation card.
  *
  * Lists:
- * - pending : not on sale and no reason set (waiting for validation)
- * - refused : not on sale and a reason is set (refused or unpublished)
+ * - pending : not on sale, with a request date, and no reason set or submitted again after the refusal (waiting for validation)
+ * - refused : not on sale and a reason is set, and not submitted again since (refused or unpublished)
  * - online  : on sale
  *
  * @param  DoliDB $db   Database handler
@@ -551,14 +592,13 @@ function marketplaceGetQuickReasons()
 function marketplaceGetListIds($db, $mode)
 {
 	$efSub = marketplaceCol('submitted');
-	$efReason = marketplaceCol('reason');
 	$catIds = marketplaceGetCategoryIds($db);
 	if (empty($catIds)) {
 		return array();
 	}
 	$conds = array(
-		'pending' => "p.tosell = 0 AND (".$efReason." IS NULL OR ".$efReason." = '') AND ".$efSub." IS NOT NULL",
-		'refused' => "p.tosell = 0 AND ".$efReason." IS NOT NULL AND ".$efReason." <> ''",
+		'pending' => marketplaceSqlPending(),
+		'refused' => marketplaceSqlRefused(),
 		'online' => "p.tosell = 1",
 	);
 	$cond = isset($conds[$mode]) ? $conds[$mode] : $conds['pending'];
