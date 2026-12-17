@@ -67,7 +67,7 @@ if (!$res) {
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.formfile.class.php';
 
 // Load translation files required by the page
-$langs->loadLangs(array("marketplace@marketplace"));
+$langs->loadLangs(array("companies", "commercial", "suppliers", "marketplace@marketplace"));
 
 $action = GETPOST('action', 'aZ09');
 
