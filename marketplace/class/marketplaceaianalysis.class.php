@@ -78,6 +78,16 @@ class MarketplaceAiAnalysis
 	const DEFAULT_TIMEOUT = 300;
 
 	/**
+	 * Default maximum number of attempts of the call of the AI service: a new attempt is made when the answer is not a valid JSON
+	 */
+	const DEFAULT_MAX_ATTEMPTS = 2;
+
+	/**
+	 * AI services (code of the AI module) that support the OpenAI parameter response_format with a JSON object, that makes them answer with a valid JSON only
+	 */
+	const AI_SERVICES_WITH_JSON_RESPONSE = array('mistral', 'chatgpt', 'groq', 'deepseek');
+
+	/**
 	 * Maximum number of characters stored into the extrafield marketplace_ai_analysis_detail
 	 */
 	const MAX_DETAIL_SIZE = 60000;
@@ -331,20 +341,44 @@ class MarketplaceAiAnalysis
 			$conf->global->AI_USE_RESPONSE_TIMEOUT = $timeout;
 		}
 
-		dol_syslog(__METHOD__." Call AI for module id=".$product->id." with a prompt of ".dol_strlen($prompt)." chars", LOG_DEBUG);
-		$response = $ai->generateContent($prompt, 'auto', 'textgeneration');
+		// The expected answer is a long JSON and some models may degenerate into an invalid one, so the services supporting
+		// it are asked to answer with a JSON only. The model is set here because generateContent() does not complete a payload given as an array.
+		$payload = null;
+		if (in_array(getDolGlobalString('AI_API_SERVICE'), self::AI_SERVICES_WITH_JSON_RESPONSE)) {
+			$payload = array(
+				'model' => $ai->getModel('auto', 'textgeneration'),
+				'messages' => array(array('role' => 'user', 'content' => $prompt)),
+				'response_format' => array('type' => 'json_object'),
+			);
+		}
+
+		// The model may still answer with an invalid JSON: try again (the bad answers are saved for the post-mortem)
+		$maxattempts = max(1, getDolGlobalInt('MARKETPLACE_AI_ANALYSIS_MAX_ATTEMPTS', self::DEFAULT_MAX_ATTEMPTS));
+		$response = '';
+		$json = null;
+		$badanswerfile = '';
+		for ($attempt = 1; $attempt <= $maxattempts; $attempt++) {
+			dol_syslog(__METHOD__." Call AI (attempt ".$attempt."/".$maxattempts.") for module id=".$product->id." with a prompt of ".dol_strlen($prompt)." chars", LOG_DEBUG);
+			$response = $ai->generateContent($payload !== null ? $payload : $prompt, 'auto', 'textgeneration');
+
+			if (is_array($response)) {
+				$conf->global->AI_USE_RESPONSE_TIMEOUT = $savtimeout;
+				$this->error = 'AI error: '.(empty($response['message']) ? 'Unknown error' : $response['message']);
+				return -1;
+			}
+
+			if (is_array($json = self::extractJson($response)) && isset($json['checks']) && is_array($json['checks'])) {
+				break;
+			}
+			$json = null;
+			dol_syslog(__METHOD__." Bad answer of AI (attempt ".$attempt."/".$maxattempts."): ".dol_trunc($response, 2000), LOG_WARNING);
+			$badanswerfile = $this->saveBadAnswer($tmproot, $product, $response, $attempt);
+		}
 
 		$conf->global->AI_USE_RESPONSE_TIMEOUT = $savtimeout;
 
-		if (is_array($response)) {
-			$this->error = 'AI error: '.(empty($response['message']) ? 'Unknown error' : $response['message']);
-			return -1;
-		}
-
-		$json = self::extractJson($response);
-		if (!is_array($json) || !isset($json['checks']) || !is_array($json['checks'])) {
-			dol_syslog(__METHOD__." Bad answer of AI: ".dol_trunc($response, 2000), LOG_WARNING);
-			$this->error = 'The answer of the AI is not a valid JSON with a list of checks';
+		if (is_null($json)) {
+			$this->error = 'The answer of the AI is not a valid JSON with a list of checks'.($badanswerfile !== '' ? ' (bad answer saved into '.basename($badanswerfile).')' : '');
 			return -1;
 		}
 
@@ -412,6 +446,27 @@ class MarketplaceAiAnalysis
 			}
 		}
 		return $best;
+	}
+
+	/**
+	 * Save a bad answer of the AI into a file of the temporary directory of the module, for a post-mortem analysis.
+	 * One file is written for each failed attempt of the AI control of the module.
+	 *
+	 * @param	string		$tmproot	Root of the temporary directories of the module analysis
+	 * @param	Product		$product	Module (service) loaded with fetch()
+	 * @param	string		$response	Raw answer of the AI
+	 * @param	int			$attempt	Number of the failed attempt (starting at 1)
+	 * @return	string					Path of the file where the answer was saved ('' if it could not be saved)
+	 */
+	private function saveBadAnswer($tmproot, $product, $response, $attempt)
+	{
+		$path = $tmproot.'/ai_analysis_bad_answer_'.((int) $product->id).'_'.dol_print_date(dol_now(), 'dayhourlog', 'gmt').'_'.$attempt.'.txt';
+		if (@file_put_contents(dol_osencode($path), $response) !== false) {
+			dolChmod($path);
+			return $path;
+		}
+		dol_syslog(__METHOD__." Failed to save the bad answer of the AI into ".$path, LOG_WARNING);
+		return '';
 	}
 
 	/**
