@@ -143,11 +143,14 @@ function marketplaceValidationKeys()
 		'disclaimer' => 'marketplace_disclaimer_message',
 		'submitted' => 'marketplace_submitted',
 		'reason' => 'marketplace_reason_disabled',
+		'duplicateofcore' => 'marketplace_duplicate_of_core',
 		'duplicateof' => 'marketplace_duplicate_of',
 		'forkof' => 'marketplace_fork_of',
 		'law' => 'marketplace_law_violation',
 		'stopearning' => 'marketplace_date_stop_earning',
 		'coresource' => 'marketplace_allow_source_in_core',
+		'aiscore' => 'marketplace_ai_control_score',
+		'aidetail' => 'marketplace_ai_analysis_detail',
 	);
 }
 
@@ -335,6 +338,33 @@ function marketplaceGetFiles($product)
 		break;
 	}
 	return $res;
+}
+
+/**
+ * Get the name of the image used as cover of a module on the website.
+ * Same rule as getCoverPhoto() of the website: among the public files of the module whose name contains
+ * "image_cover", the one with the lowest position.
+ *
+ * @param  Product $product Product (service) object
+ * @return string           File name of the cover image, '' if there is no cover image
+ */
+function marketplaceGetCoverFileName($product)
+{
+	require_once DOL_DOCUMENT_ROOT.'/core/lib/website.lib.php';
+
+	$cover = '';
+	$minPosition = 0;
+	foreach (getPublicFilesOfObject($product) as $file) {
+		if (strpos($file['filename'], 'image_cover') === false) {
+			continue;
+		}
+		$position = is_numeric($file['position']) ? (int) $file['position'] : PHP_INT_MAX;
+		if ($cover === '' || $position < $minPosition) {
+			$cover = $file['filename'];
+			$minPosition = $position;
+		}
+	}
+	return $cover;
 }
 
 /**

@@ -106,7 +106,7 @@ $reasonKey = 'options_'.marketplaceValidationKeys()['reason'];
 
 // Extrafields that can be edited from the card: original module of a copy or of a fork
 $mktKeys = marketplaceValidationKeys();
-$editableExtraKeys = array($mktKeys['duplicateof'], $mktKeys['forkof']);
+$editableExtraKeys = array($mktKeys['duplicateofcore'], $mktKeys['duplicateof'], $mktKeys['forkof']);
 $extrafields = new ExtraFields($db);
 $extrafields->fetch_name_optionals_label($object->table_element);
 
@@ -260,14 +260,17 @@ print load_fiche_titre($langs->trans($page_name).' : '.$object->ref, $linkback, 
 print '<style>
 #mkt-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;margin-bottom:12px;background:var(--colorbacktitle1,#e9eaed);border:1px solid var(--colorbordertitle,#ccc);border-radius:4px}
 #mkt-nav .sep{border-left:1px solid #bbb;height:20px}
+#mkt-nav .mkt-navlink{margin:0 8px}
 .mkt-anchor{scroll-margin-top:60px}
 .mkt-cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
 .mkt-cols > div{min-width:0}
 .mkt-lvl-error td{background:#fde8e8 !important}
 .mkt-lvl-warning td{background:#fff4e0 !important}
-.mkt-reasonbtn{margin:2px}
+button.button.smallpaddingimp.mkt-fill{margin-left:0;margin-right:5px}
+button.button.smallpaddingimp.mkt-reasonbtn{margin:2px 4px 2px 0;padding:2px 6px !important;min-width:0;font-size:0.8em}
 .mkt-thumb{cursor:zoom-in;display:block;border:1px solid #ddd;border-radius:3px;overflow:hidden}
 .mkt-thumb:hover{border-color:var(--colorbacktitle1,#263c5c);opacity:.9}
+.mkt-thumb.mkt-cover{border:3px solid #25a580}
 #mkt-lb{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.86);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #mkt-lb.open{display:flex}
 #mkt-lb-stage{position:relative;display:flex;align-items:center;justify-content:center;width:100%;flex:1;min-height:0}
@@ -285,7 +288,7 @@ print '<style>
 #mkt-rules pre{white-space:pre-wrap;word-break:break-all}
 </style>';
 
-// Navigation bar: back to list, previous / next, anchors, counters
+// Navigation bar: back to list, previous / next, anchors
 print '<div id="mkt-nav">';
 print '<a class="button smallpaddingimp" href="'.$urlList.'">'.img_picto('', 'back', 'class="pictofixedwidth"').$langs->trans("BackToList").'</a>';
 print '<span class="sep"></span>';
@@ -294,10 +297,8 @@ print '<b>'.($pos !== false ? ($pos + 1).' / '.count($ids) : '-').'</b>';
 print $nextId ? '<a class="button smallpaddingimp" href="'.$urlCard.$nextId.'">'.$langs->trans("Next").' &raquo;</a>' : '<span class="button smallpaddingimp opacitymedium">'.$langs->trans("Next").' &raquo;</span>';
 print '<span class="sep"></span>';
 foreach (array('mkt-infos' => 'Infos', 'mkt-files' => 'Files', 'mkt-desc' => 'Description', 'mkt-actions' => 'ModuleActions', 'mkt-checks' => 'ValidationChecks') as $anchor => $lab) {
-	print '<a href="#'.$anchor.'">'.$langs->trans($lab).'</a>';
+	print '<a class="mkt-navlink" href="#'.$anchor.'">'.$langs->trans($lab).'</a>';
 }
-print '<span class="sep"></span>';
-print '<span><span class="badge badge-status8">'.$nbErr.' '.$langs->trans("Errors").'</span> <span class="badge badge-status1">'.$nbWarn.' '.$langs->trans("Warnings").'</span></span>';
 print '<span style="margin-left:auto"><b>'.dol_escape_htmltag($object->ref).'</b> - '.dol_escape_htmltag(dol_trunc($object->label, 40)).'</span>';
 print '</div>';
 
@@ -316,7 +317,7 @@ print $row($langs->trans("Label"), dol_escape_htmltag($object->label));
 print $row($langs->trans("Status"), $object->getLibStatut(5, 0));
 $sellerHtml = '';
 foreach ($sellers as $s) {
-	$sellerHtml .= $s->getNomUrl(1, 'supplier').' '.dol_print_email($s->email, 0, $s->id, 1).'<br>';
+	$sellerHtml .= $s->getNomUrl(1, 'supplier').' <span class="marginleftonly">'.dol_print_email($s->email, 0, $s->id, 1).'</span><br>';
 }
 print $row($langs->trans("Seller"), $sellerHtml);
 print $row($langs->trans("DateRequestToBeOnline"), dol_print_date(marketplaceExtra($object, 'submitted'), 'dayhour'));
@@ -330,8 +331,8 @@ print $row($langs->trans("ComplementaryPriceHT"), $e('compprice'));
 $duration = marketplaceExtra($object, 'duration');
 print $row($langs->trans("MarketplaceValidityDuration"), (!is_null($duration) && $duration !== '' && (int) $duration === 0) ? $langs->trans("lifeTimeAccess") : $e('duration'));
 print $row($langs->trans("DisclaimerMessage"), $e('disclaimer'));
-// Original module when the service is declared as a copy or a fork (editable by the validators)
-foreach (array('duplicateof' => 'DuplicateOf', 'forkof' => 'ForkOf') as $alias => $lab) {
+// Core feature or original module when the service is declared as a copy or a fork (editable by the validators)
+foreach (array('duplicateofcore' => 'DuplicateOfCoreFeature', 'duplicateof' => 'DuplicateOf', 'forkof' => 'ForkOf') as $alias => $lab) {
 	$extraKey = $mktKeys[$alias];
 	$val = marketplaceExtra($object, $alias);
 	$html = '';
@@ -344,6 +345,11 @@ foreach (array('duplicateof' => 'DuplicateOf', 'forkof' => 'ForkOf') as $alias =
 		$html .= ' <input type="submit" class="button smallpaddingimp" value="'.dolPrintHTMLForAttribute($langs->trans("Save")).'">';
 		$html .= ' <a class="button button-cancel smallpaddingimp" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id).'">'.$langs->trans("Cancel").'</a>';
 		$html .= '</form>';
+	} elseif ($alias == 'duplicateofcore') {
+		$html .= dolPrintLabel($val);
+		if ($canValidate) {
+			$html .= ' <a class="editfielda" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=edit_extras&token='.newToken().'&attribute='.$extraKey).'">'.img_edit($langs->trans("Modify")).'</a>';
+		}
 	} else {
 		if ($val !== '' && $val > 0) {
 			$other = new Product($db);
@@ -376,14 +382,17 @@ foreach ($files['zips'] as $f) {
 // Images are shown as a thumbnail gallery, opening in an integrated lightbox with prev/next navigation
 if (!empty($files['images'])) {
 	print '<tr class="oddeven"><td colspan="3"><div style="display:flex;flex-wrap:wrap;gap:6px">';
+	// The image used as cover on the website is highlighted
+	$coverName = marketplaceGetCoverFileName($object);
 	foreach (array_values($files['images']) as $idx => $f) {
 		$u = $urlImg.urlencode($f['rel']);
 		$meta = dol_print_size($f['size'], 1, 1).', '.dol_print_date((int) $f['date'], 'dayreduceformat');
+		$isCover = ($coverName !== '' && $f['name'] == $coverName);
 		print '<div style="max-width:120px">';
-		print '<a href="'.$u.'" class="mkt-thumb mkt-lb-item" data-idx="'.$idx.'" data-src="'.dol_escape_htmltag($u).'" data-name="'.dol_escape_htmltag($f['name']).'" data-meta="'.dol_escape_htmltag($meta).'">';
+		print '<a href="'.$u.'" class="mkt-thumb mkt-lb-item'.($isCover ? ' mkt-cover' : '').'" data-idx="'.$idx.'" data-src="'.dol_escape_htmltag($u).'" data-name="'.dol_escape_htmltag($f['name']).'" data-meta="'.dol_escape_htmltag($meta).'">';
 		print '<img src="'.$u.'" style="max-width:120px;max-height:80px;display:block">';
 		print '</a>';
-		print '<div class="small opacitymedium wordbreak">'.dol_escape_htmltag($f['name']).' ('.$meta.')</div>';
+		print '<div class="small wordbreak">'.($isCover ? dolGetBadge($langs->trans("coverImage"), $langs->trans("coverImage"), 'success').' ' : '').'<span class="opacitymedium">'.dol_escape_htmltag($f['name']).' ('.$meta.')</span></div>';
 		print '</div>';
 	}
 	print '</div></td></tr>';
@@ -417,22 +426,37 @@ if ($canValidate) {
 	print '<input type="hidden" name="token" value="'.newToken().'">';
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-actions" class="mkt-anchor">'.$langs->trans("ModuleActions").'</th></tr>';
 
-	// Buttons that fill the reason (from the checks or from predefined texts)
 	print '<tr class="oddeven"><td>';
-	print '<div class="opacitymedium">'.$langs->trans("ReasonQuickFill").'</div>';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsErr), 0, 1).'">'.$langs->trans("FillFromErrors").' ('.count($reasonsErr).')</button> ';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsAll), 0, 1).'">'.$langs->trans("FillFromAllIssues").' ('.count($reasonsAll).')</button> ';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="">'.$langs->trans("Clear").'</button><br>';
-	foreach (marketplaceGetQuickReasons() as $lab => $txt) {
-		print '<button type="button" class="button smallpaddingimp nobold mkt-reasonbtn mkt-fill" data-mode="append" data-text="'.dol_escape_htmltag('- '.$txt).'">+ '.$langs->trans($lab).'</button>';
+	// AI control score of the module (a module with a score lower than 50 is not validated), then link to show the validation rules (doc/dolistore_rules.md) in a popup
+	$aiScore = marketplaceExtra($object, 'aiscore');
+	print '<div>';
+	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AIControlScoreHelp")).'">'.$langs->trans("AIControlScore").'</span>: ';
+	if (is_null($aiScore) || $aiScore === '') {
+		print '<span class="opacitymedium">'.$langs->trans("AIControlNotDoneYet").'</span>';
+	} else {
+		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ((float) $aiScore < 50 ? 'danger' : 'success'));
 	}
-	// Link to show the validation rules (doc/dolistore_rules.md) in a popup
 	$rulesFile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
 	$rulesHtml = '';
 	if (dol_is_file($rulesFile)) {
 		$rulesHtml = dolMd2Html((string) file_get_contents($rulesFile));
 		$rulesHtml = str_replace('<a href=', '<a target="_blank" rel="noopener noreferrer" href=', $rulesHtml);
-		print '<div class="margintoponly"><a href="#" id="mkt-rules-link">'.$langs->trans("SeeFullListOfRules").'</a></div>';
+		print ' &nbsp; <a href="#" id="mkt-rules-link">'.$langs->trans("SeeFullListOfRules").'</a>';
+	}
+	print '</div>';
+	// Number of errors and warnings of the automatic checks (same badges as the title bar)
+	print '<div class="marginbottomonly">';
+	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AutomaticChecksHelp")).'">'.$langs->trans("ValidationChecks").'</span>: ';
+	print '<span class="badge badge-status8">'.$nbErr.' '.$langs->trans("Errors").'</span> <span class="badge badge-status1">'.$nbWarn.' '.$langs->trans("Warnings").'</span>';
+	print '</div>';
+
+	// Buttons that fill the reason (from the checks or from predefined texts)
+	print '<div class="opacitymedium">'.$langs->trans("ReasonQuickFill").'</div>';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsAll), 0, 1).'">'.$langs->trans("FillFromAllIssues").' ('.count($reasonsAll).')</button> ';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsErr), 0, 1).'">'.$langs->trans("FillFromErrors").' ('.count($reasonsErr).')</button> ';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="">'.$langs->trans("Clear").'</button><br>';
+	foreach (marketplaceGetQuickReasons() as $lab => $txt) {
+		print '<button type="button" class="button smallpaddingimp nobold mkt-reasonbtn mkt-fill" data-mode="append" data-text="'.dol_escape_htmltag('- '.$txt).'">+ '.$langs->trans($lab).'</button>';
 	}
 	print '</td></tr>';
 

@@ -1,0 +1,187 @@
+<?php
+/* Copyright (C) 2026 Laurent Destailleur <eldy@users.sourceforge.net>
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ * or see https://www.gnu.org/
+ */
+
+/**
+ *      \file       test/phpunit/MarketplaceAiAnalysisTest.php
+ *		\ingroup    test
+ *      \brief      PHPUnit test of the functions of the AI control of the modules that do not need a database
+ *		\remarks	To run this script as CLI:  phpunit filename.php
+ */
+
+require_once __DIR__.'/../../class/marketplaceaianalysis.class.php';
+
+use PHPUnit\Framework\TestCase;
+
+
+/**
+ * Class for PHPUnit tests
+ *
+ * @backupGlobals disabled
+ * @backupStaticAttributes enabled
+ * @remarks	backupGlobals must be disabled to have db,conf,user and lang not erased.
+ */
+class MarketplaceAiAnalysisTest extends TestCase
+{
+	/**
+	 * Return a set of rules for the tests of the score
+	 *
+	 * @return array<string,array{label:string,criterion:string,severity:string,verif:string}>
+	 */
+	private function getTestRules()
+	{
+		return array(
+			'B01' => array('label' => 'Blocking rule 1', 'criterion' => '', 'severity' => 'Blocking', 'verif' => 'AI'),
+			'B02' => array('label' => 'Blocking rule 2', 'criterion' => '', 'severity' => 'Blocking', 'verif' => 'AI'),
+			'W01' => array('label' => 'Warning rule 1', 'criterion' => '', 'severity' => 'Warning', 'verif' => 'AI'),
+			'W02' => array('label' => 'Warning rule 2', 'criterion' => '', 'severity' => 'Warning', 'verif' => 'AI'),
+			'X99' => array('label' => 'Other', 'criterion' => '', 'severity' => 'Blocking / Warning', 'verif' => 'AI / Manual'),
+		);
+	}
+
+	/**
+	 * Return checks with the given levels
+	 *
+	 * @param	array<string,string>	$levels		Level for each rule ID
+	 * @return	array<string,array{level:string}>
+	 */
+	private function getTestChecks($levels)
+	{
+		$checks = array();
+		foreach ($levels as $id => $level) {
+			$checks[$id] = array('level' => $level);
+		}
+		return $checks;
+	}
+
+	/**
+	 * Test the reading of the rules of the file doc/dolistore_rules.md
+	 *
+	 * @return	void
+	 */
+	public function testParseRulesFile()
+	{
+		$file = __DIR__.'/../../doc/dolistore_rules.md';
+
+		$rules = MarketplaceAiAnalysis::parseRulesFile($file, 'AI');
+		$this->assertNotEmpty($rules);
+		// Rules with Verif. = AI, and rules "Other" with Verif. = "AI / Manual"
+		$this->assertArrayHasKey('F02', $rules);
+		$this->assertArrayHasKey('C21', $rules);
+		$this->assertArrayHasKey('C99', $rules);
+		// Rules with Verif. = Auto or Manual are excluded
+		$this->assertArrayNotHasKey('F01', $rules);
+		$this->assertArrayNotHasKey('C04', $rules);
+		foreach ($rules as $id => $rule) {
+			$this->assertMatchesRegularExpression('/AI/', $rule['verif'], 'Bad verif for rule '.$id);
+			$this->assertMatchesRegularExpression('/^(Blocking|Warning|Blocking \/ Warning)$/', $rule['severity'], 'Bad severity for rule '.$id);
+			$this->assertNotEmpty($rule['label']);
+			$this->assertNotEmpty($rule['criterion']);
+		}
+		$this->assertEquals('Blocking', $rules['C12']['severity']);
+		$this->assertEquals('Warning', $rules['C15']['severity']);
+
+		$rules = MarketplaceAiAnalysis::parseRulesFile($file, 'Auto');
+		$this->assertArrayHasKey('F01', $rules);
+		$this->assertArrayNotHasKey('F02', $rules);
+
+		$rules = MarketplaceAiAnalysis::parseRulesFile(__DIR__.'/filenotfound.md', 'AI');
+		$this->assertSame(array(), $rules);
+	}
+
+	/**
+	 * Test the computation of the score
+	 *
+	 * @return	void
+	 */
+	public function testComputeScore()
+	{
+		$rules = $this->getTestRules();
+
+		// All ok, or not applicable, or not concluded: no penalty
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'ok', 'B02' => 'na', 'W01' => 'ok', 'W02' => 'manual', 'X99' => 'ok')));
+		$this->assertSame(99.0, $res['score']);
+		$this->assertSame(array('W02'), $res['manual']);
+
+		// A rule without answer is not concluded
+		$res = MarketplaceAiAnalysis::computeScore($rules, array());
+		$this->assertSame(99.0, $res['score']);
+		$this->assertCount(5, $res['manual']);
+
+		// Each failed warning rule removes 5 points, whatever the level returned
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'ok', 'B02' => 'ok', 'W01' => 'warning', 'W02' => 'error', 'X99' => 'ok')));
+		$this->assertSame(89.0, $res['score']);
+		$this->assertSame(array('W01', 'W02'), $res['warning']);
+
+		// Each failed blocking rule divides the score by 2, whatever the level returned
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'error', 'B02' => 'warning', 'W01' => 'ok', 'W02' => 'ok', 'X99' => 'ok')));
+		$this->assertSame(24.75, $res['score']);
+		$this->assertSame(array('B01', 'B02'), $res['blocking']);
+
+		// Rule "Blocking / Warning": the level decides
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('X99' => 'warning')));
+		$this->assertSame(array('X99'), $res['warning']);
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('X99' => 'error')));
+		$this->assertSame(array('X99'), $res['blocking']);
+
+		// Warnings are removed first, then the score is divided, without rounding: (99 - 2 * 5) / 2 = 44.5
+		$res = MarketplaceAiAnalysis::computeScore($rules, $this->getTestChecks(array('B01' => 'error', 'B02' => 'ok', 'W01' => 'warning', 'W02' => 'warning', 'X99' => 'ok')));
+		$this->assertSame(44.5, $res['score']);
+
+		// The score is never negative
+		$manyrules = array();
+		$manychecks = array();
+		for ($i = 1; $i <= 30; $i++) {
+			$manyrules['W'.$i] = array('label' => 'Warning '.$i, 'criterion' => '', 'severity' => 'Warning', 'verif' => 'AI');
+			$manychecks['W'.$i] = array('level' => 'warning');
+		}
+		$res = MarketplaceAiAnalysis::computeScore($manyrules, $manychecks);
+		$this->assertSame(0.0, $res['score']);
+	}
+
+	/**
+	 * Test the extraction of the JSON of the answer of the AI
+	 *
+	 * @return	void
+	 */
+	public function testExtractJson()
+	{
+		$this->assertSame(array('checks' => array()), MarketplaceAiAnalysis::extractJson('{"checks": []}'));
+		$this->assertSame(array('a' => 1), MarketplaceAiAnalysis::extractJson("```json\n{\"a\": 1}\n```"));
+		$this->assertSame(array('a' => 1), MarketplaceAiAnalysis::extractJson("Here is the result: {\"a\": 1} Bye"));
+		$this->assertNull(MarketplaceAiAnalysis::extractJson('No JSON here'));
+		$this->assertNull(MarketplaceAiAnalysis::extractJson('{bad json}'));
+	}
+
+	/**
+	 * Test the priority of the files of a package
+	 *
+	 * @return	void
+	 */
+	public function testGetFilePriority()
+	{
+		$this->assertSame(1, MarketplaceAiAnalysis::getFilePriority('mymodule/COPYING'));
+		$this->assertSame(1, MarketplaceAiAnalysis::getFilePriority('metapackage.conf'));
+		$this->assertSame(2, MarketplaceAiAnalysis::getFilePriority('mymodule/core/modules/modMyModule.class.php'));
+		$this->assertSame(3, MarketplaceAiAnalysis::getFilePriority('mymodule/class/myobject.class.php'));
+		$this->assertSame(4, MarketplaceAiAnalysis::getFilePriority('mymodule/sql/llx_mymodule.sql'));
+		$this->assertSame(5, MarketplaceAiAnalysis::getFilePriority('mymodule/langs/en_US/mymodule.lang'));
+		$this->assertSame(6, MarketplaceAiAnalysis::getFilePriority('mymodule/vendor/lib/file.php'));
+		$this->assertSame(0, MarketplaceAiAnalysis::getFilePriority('mymodule/js/lib.min.js'));
+		$this->assertSame(0, MarketplaceAiAnalysis::getFilePriority('mymodule/img/logo.png'));
+	}
+}

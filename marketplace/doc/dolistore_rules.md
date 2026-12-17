@@ -7,12 +7,23 @@ Sources:
 - [Wiki - Modules - Packaging rules and Dolistore validation rules](https://wiki.dolibarr.org/index.php/Modules_-_Packaging_rules_and_Dolistore_validation_rules)
 - Automatic checks of the marketplace module: function `marketplaceValidationChecks()` of `marketplace/lib/marketplace.lib.php`, shown in the *Validation* tab (`module_validation_card.php`)
 
+Legend of the **Severity** column:
+- **Blocking**: the module cannot be published while the rule is not respected (level `error` of a check).
+- **Warning**: to be reviewed, does not block the publication (level `warning` of a check).
+
 Legend of the **Verif.** column:
-- **Auto blocking**: automatic check of level `error`, the module cannot be published.
-- **Auto warning**: automatic check of level `warning`, to be reviewed, does not block the publication.
+- **Auto**: algorithmic check done by the module validation page (function `marketplaceValidationChecks()`).
+- **AI**: check done by the analysis of an AI (JSON responses described below). A result of level `manual` means the AI cannot conclude and the rule must be checked by the DoliStore reviewer.
 - **Manual**: to be checked by the DoliStore reviewer.
 
-If a rule is not respected, the module is not validated, or it is disabled with the reason shown on its page. After 3 deactivations of the same module, it is permanently disabled or its price is forced to zero (ToU S3-D).
+If a blocking rule is not respected, the module is not validated, or it is disabled with the reason shown on its page. After 3 deactivations of the same module, it is permanently disabled or its price is forced to zero (ToU S3-D).
+
+Score of the AI control (computed by the scheduled job of the marketplace module and stored in the fields *AI control score* and *AI analysis detail* of the module):
+- Only the rules with **AI** in the **Verif.** column are evaluated.
+- The score starts at 99. Each rule of severity **Warning** that is not respected removes 5 points, then each rule of severity **Blocking** that is not respected divides the score by 2.
+- For a rule of severity *Blocking / Warning*, the level returned by the AI decides (`error` = Blocking, `warning` = Warning). The levels `ok`, `na` and `manual` do not change the score.
+- The score is a decimal number between 0 (bad) and 99 (no failed rule). Example: 2 warnings and 1 blocking failure give (99 - 2 × 5) / 2 = 44.5.
+- **A module with a score lower than 50 is not validated.**
 
 JSON response format of an automated check (one response per section, see the example at the end of each section):
 - `section`: `module_page`, `images` or `code`.
@@ -27,31 +38,31 @@ JSON response format of an automated check (one response per section, see the ex
 
 ## 1. Module page content
 
-| # | Check | Criterion | Verif. | Source |
-|---|-------|-----------|--------|--------|
-| F01 | Description filled in | Short description that clearly states what the module adds. At least 30 characters, HTML tags excluded. | Auto blocking | ToU S3-A, `CheckDescription` |
-| F02 | English description | The English description is mandatory. Other languages that are not filled in fall back to English. | Manual | Wiki *Language* |
-| F03 | Translations fr_FR, en_US, de_DE, it_IT, es_ES | Label **and** description filled in for each of these languages. For a paid module, a description is required in each available language (a copy of the English description is accepted). The seller may state that support is only provided in one language. | Auto warning | ToU S3-A, `CheckTranslation` |
-| F06 | Consistent Dolibarr versions | Dolibarr min ≤ Dolibarr max (letters such as `V` are ignored). | Auto blocking | `CheckDolVersions` |
-| F07 | Consistent PHP versions | PHP min ≤ PHP max. | Auto blocking | `CheckPhpVersions` |
-| F08 | Recent enough compatibility | A module "best supported" by a Dolibarr version more than 10 major versions behind, or compatible only with versions older than 10 years, may be disabled. If a module is not made compatible within 8 months after a new Dolibarr release, a similar module from another seller may be accepted. | Manual | ToU S3-D, S4 |
-| F09 | Required field *How to contact support* | State whether support is available and through which channel. Paid module: a valid contact is mandatory (working email or support page on the seller's website). Free module: the mention "No support available" is allowed. | Auto blocking | ToU S3-A, Wiki *Support*, `CheckRequired` |
-| F10 | Required field *Keywords* | Keywords filled in. | Auto blocking | `CheckRequired` |
-| F12 | Categories | Categories strictly related to the function of the module, 3 at most. | Manual | ToU S3-A |
-| F13 | Price filled in | Price filled in (0 is accepted for a free module). | Auto warning | `CheckPrice` |
-| F14 | Validity duration | Validity duration filled in (0 = lifetime access). | Auto blocking | `CheckValidity` |
-| F15 | Seller linked | Exactly one seller linked to the module (none = blocking, several = warning). | Auto blocking / warning | `CheckSeller` |
-| F16 | Seller email | The linked seller has an email address. | Auto blocking | `CheckSellerEmail` |
-| F18 | Allowed external links | Links only in the long description, N at most for each language, where N is the value of the parameter `MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION` of the marketplace module (10 by default or if the value is not known, 0 = no limit). External links are the links to another website and the email links. This limit is checked by the website when the module is created or updated. Exclusively allowed targets: demo site, documentation or tutorial, contact page, home page of the company, forum, bug tracker or feature requests, contact email, social network, download of a complementary component that cannot be separated from the product, source code of the module. | Manual | ToU S3-B |
-| F19 | Forbidden external links | No link to the same downloadable file outside DoliStore, nor to another shop or page selling the module (or other Dolibarr modules), nor to a 404 or error page, nor to a product or service that can be separated from the module. An inseparable complementary product sold on DoliStore must be linked through its DoliStore page. The landing page of a link, even if it is an allowed target such as a demo site, must not offer the module or other Dolibarr modules or themes for sale or download outside DoliStore, directly or through a link or button (e.g. "Buy", "Download"). | Auto blocking | ToU S3-B |
-| F20 | Quality / quantity logos and claims | Only the *Preferred Partner* logo is allowed by default. Logos of recognized certification bodies (Qualiopi, NF...) are accepted case by case. No other logo, nor any unverifiable superlative or quality or quantity claim. | Auto warning | ToU S3-E |
-| F21 | Unique label | No other module of the marketplace has exactly the same label. | Auto warning | `CheckSameLabel` |
-| F22 | Declared copy / fork | If the module is declared as a copy (`duplicateof`) or a fork (`forkof`) of another module, check rule S4 (see C20). A second free module with a significant added value may be accepted case by case, never less than 1 year after the submission of the first one. | Auto warning | ToU S4, `CheckDuplicate`, `CheckFork` |
-| F23 | Violation of the law or of the rules | No critical violation of the law or of the marketplace rules is reported on the module (field `law`). | Auto blocking | ToU, `CheckLaw` |
-| F24 | No "virtual" service module | Selling only an online service, an installation or a training as a "virtual" module is forbidden. | Manual | ToU S5 |
-| F25 | Quota of new modules on 30 days | A seller may submit at most N new modules during the last 30 rolling days (based on the creation date of the modules), where N is the value of the parameter `MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS` of the marketplace module (0 = no limit). If the value of this parameter is not known, take N = 5 (5 new modules per 30 days). There is no limit for the modification of modules already published (new version, description, images, price...). When the quota is reached, the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
-| F26 | Quota of pending modules | A seller may have at most N modules submitted for approval and waiting for validation, where N is the value of the parameter `MARKETPLACE_MAX_MODULES_PENDING_APPROVAL` of the marketplace module (0 = no limit, and this is the default). A module is pending when it is not yet on sale (`tosell = 0`), has a submission date and no refusal reason. The quota also applies when the seller of an existing module with status "Disabled" chooses to submit it again for approval. When the quota is reached, the seller must wait until his pending modules are accepted or refused before submitting new modules, and the submission form of the website shows a message instead of the form. | Manual | DoliStore internal rule |
-| F99 | Other | Any other anomaly noticed on the module page that is not covered by the rules above. | Manual | DoliStore internal rule |
+| # | Check | Criterion | Severity | Verif. | Source |
+|---|-------|-----------|----------|--------|--------|
+| F01 | Description filled in | Short description that clearly states what the module adds. At least 30 characters, HTML tags excluded. | Blocking | Auto | ToU S3-A, `CheckDescription` |
+| F02 | English description | The English description is mandatory. Other languages that are not filled in fall back to English. | Blocking | AI | Wiki *Language* |
+| F03 | Translations fr_FR, en_US, de_DE, it_IT, es_ES | Label **and** description filled in for each of these languages. For a paid module, a description is required in each available language (a copy of the English description is accepted). The seller may state that support is only provided in one language. | Warning | Auto | ToU S3-A, `CheckTranslation` |
+| F06 | Consistent Dolibarr versions | Dolibarr min ≤ Dolibarr max (letters such as `V` are ignored). | Blocking | Auto | `CheckDolVersions` |
+| F07 | Consistent PHP versions | PHP min mandatory, PHP max optional. If PHP max is filled in, PHP min ≤ PHP max.  | Blocking | Auto | `CheckPhpVersions` |
+| F08 | Recent enough compatibility | A module "best supported" by a Dolibarr version more than 10 major versions behind, or compatible only with versions older than 10 years, may be disabled. If a module is not made compatible within 8 months after a new Dolibarr release, a similar module from another seller may be accepted. | Warning | Manual | ToU S3-D, S4 |
+| F09 | Required field *How to contact support* | State whether support is available and through which channel. Paid module: a valid contact is mandatory (working email or support page on the seller's website). Free module: the mention "No support available" is allowed. | Blocking | Auto | ToU S3-A, Wiki *Support*, `CheckRequired` |
+| F10 | Required field *Keywords* | Keywords filled in. | Blocking | Auto | `CheckRequired` |
+| F12 | Categories | Categories strictly related to the function of the module, 3 at most. | Blocking | AI | ToU S3-A |
+| F13 | Price filled in | Price filled in (0 is accepted for a free module). | Warning | Auto | `CheckPrice` |
+| F14 | Validity duration | Validity duration filled in (0 = lifetime access). | Blocking | Auto | `CheckValidity` |
+| F15 | Seller linked | Exactly one seller linked to the module (none = blocking, several = warning). | Blocking / Warning | Auto | `CheckSeller` |
+| F16 | Seller email | The linked seller has an email address. | Blocking | Auto | `CheckSellerEmail` |
+| F18 | Allowed external links | Links only in the long description, N at most for each language, where N is the value of the parameter `MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION` of the marketplace module (10 by default or if the value is not known, 0 = no limit). External links are the links to another website and the email links. This limit is checked by the website when the module is created or updated. Exclusively allowed targets: demo site, documentation or tutorial, contact page, home page of the company, forum, bug tracker or feature requests, contact email, social network, download of a complementary component that cannot be separated from the product, source code of the module. | Blocking | AI | ToU S3-B |
+| F19 | Forbidden external links | No link to the same downloadable file outside DoliStore, nor to another shop or page selling the module (or other Dolibarr modules), nor to a 404 or error page, nor to a product or service that can be separated from the module. An inseparable complementary product sold on DoliStore must be linked through its DoliStore page. The landing page of a link, even if it is an allowed target such as a demo site, must not offer the module or other Dolibarr modules or themes for sale or download outside DoliStore, directly or through a link or button (e.g. "Buy", "Download"). | Blocking | AI | ToU S3-B |
+| F20 | Quality / quantity logos and claims | Only the *Preferred Partner* logo is allowed by default. Logos of recognized certification bodies (Qualiopi, NF...) are accepted case by case. No other logo, nor any unverifiable superlative or quality or quantity claim. | Warning | AI | ToU S3-E |
+| F21 | Unique label | No other module of the marketplace has exactly the same label. | Warning | Auto | `CheckSameLabel` |
+| F22 | Declared copy / fork | If the module is declared as a copy (`duplicateof`) or a fork (`forkof`) of another module, check rule S4 (see C20). A second free module with a significant added value may be accepted case by case, never less than 1 year after the submission of the first one. | Warning | Auto | ToU S4, `CheckDuplicate`, `CheckFork` |
+| F23 | Violation of the law or of the rules | No critical violation of the law or of the marketplace rules is reported on the module (field `law`). | Blocking | Auto | ToU, `CheckLaw` |
+| F24 | No "virtual" service module | Selling only an online service, an installation or a training as a "virtual" module is forbidden. | Blocking | AI | ToU S5 |
+| F25 | Quota of new modules on 30 days | A seller may submit at most N new modules during the last 30 rolling days (based on the creation date of the modules), where N is the value of the parameter `MARKETPLACE_MAX_NEW_MODULES_ON_30_DAYS` of the marketplace module (0 = no limit). If the value of this parameter is not known, take N = 5 (5 new modules per 30 days). There is no limit for the modification of modules already published (new version, description, images, price...). When the quota is reached, the submission form of the website shows a message instead of the form. | Blocking | Auto | DoliStore internal rule blocked on the submission page |
+| F26 | Quota of pending modules | A seller may have at most N modules submitted for approval and waiting for validation, where N is the value of the parameter `MARKETPLACE_MAX_MODULES_PENDING_APPROVAL` of the marketplace module (0 = no limit, and this is the default). A module is pending when it is not yet on sale (`tosell = 0`), has a submission date and no refusal reason. The quota also applies when the seller of an existing module with status "Disabled" chooses to submit it again for approval. When the quota is reached, the seller must wait until his pending modules are accepted or refused before submitting new modules, and the submission form of the website shows a message instead of the form. | Blocking | Auto | DoliStore internal rule blocked on the submission page |
+| F99 | Other | Any other anomaly noticed on the module page that is not covered by the rules above. | Blocking / Warning | AI / Manual | DoliStore internal rule |
 
 ### JSON response
 
@@ -112,14 +123,14 @@ JSON response format of an automated check (one response per section, see the ex
 
 ## 2. Images
 
-| # | Check | Criterion | Verif. | Source |
-|---|-------|-----------|--------|--------|
-| I01 | At least one image | At least one image (logo or screenshot) attached to the module. Only files in a format recognized by Dolibarr are counted (`image_format_supported()`: gif, jpg, jpeg, png, bmp, webp, xpm, xbm, avif; svg only if `MAIN_ALLOW_SVG_FILES_AS_IMAGES` is enabled). | Auto blocking | ToU S3-A, `CheckImage` |
-| I02 | Screenshot of the feature | At least one screenshot of the feature provided by the module. Recommended: a cover image and several screenshots. | Manual | ToU S3-A |
-| I03 | Logos and claims in images | The rules of F20 also apply to images: only the *Preferred Partner* logo by default, recognized certification logos case by case, no superlative or unverifiable claim. | Manual | ToU S3-E |
-| I04 | Use of the Dolibarr / DoliStore brand | Compliance with the rules for using the Dolibarr / DoliStore name and brand. | Manual | ToU S3-B, S3-D |
-| I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height (e.g. 32 px minimum for an image 630 px high). | Manual | DoliStore internal rule |
-| I99 | Other | Any other anomaly noticed on the images that is not covered by the rules above. | Manual | DoliStore internal rule |
+| # | Check | Criterion | Severity | Verif. | Source |
+|---|-------|-----------|----------|--------|--------|
+| I01 | At least one image | At least one image (logo or screenshot) attached to the module. Only files in a format recognized by Dolibarr are counted (`image_format_supported()`: gif, jpg, jpeg, png, bmp, webp, xpm, xbm, avif; svg only if `MAIN_ALLOW_SVG_FILES_AS_IMAGES` is enabled). | Blocking | Auto | ToU S3-A, `CheckImage` |
+| I02 | Screenshot of the feature | At least one screenshot of the feature provided by the module. Recommended: a cover image and several screenshots. | Blocking | AI | ToU S3-A |
+| I03 | Logos and claims in images | The rules of F20 also apply to images: only the *Preferred Partner* logo by default, recognized certification logos case by case, no superlative or unverifiable claim. | Warning | AI | ToU S3-E |
+| I04 | Use of the Dolibarr / DoliStore brand | Compliance with the rules for using the Dolibarr / DoliStore name and brand. | Blocking | AI | ToU S3-B, S3-D |
+| I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height (e.g. 32 px minimum for an image 630 px high). | Blocking | AI | DoliStore internal rule |
+| I99 | Other | Any other anomaly noticed on the images that is not covered by the rules above. | Blocking / Warning | AI / Manual | DoliStore internal rule |
 
 The current rules set no constraint on the size, the dimensions or the maximum number of images.
 
@@ -160,39 +171,39 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 
 ### 3.1 Package (zip file)
 
-| # | Check | Criterion | Verif. | Source |
-|---|-------|-----------|--------|--------|
-| C02 | Name of the zip file | `module_mymodule-VERSION.zip`, where VERSION is `x`, `x.y` or `x.y.z`. For a module of another software: `moduleothersoftware_mymodule-VERSION.zip` (e.g. `moduleprestashop_mymodule-1.0.zip`). Android apps, PDF and ODx documents may have any name, with an extension matching the file type. | Manual | Wiki *Name of package file* |
-| C03 | Root of the zip | The root of the zip contains the directory of the module itself (`mymodule/`). | Manual | Wiki §1 |
-| C04 | Deployment | The module must be installable with *Home > Setup > Modules > Deploy an external module*. Otherwise it is refused. | Manual | Wiki *Publishing to DoliStore* |
-| C05 | Metapackage | A metapackage contains a `metapackage.conf` file at its root, listing one module per line, starting with the name of the metapackage (lines starting with `#` are comments). Online deployment is possible from Dolibarr v11. | Manual | Wiki *MetaPackages* |
+| # | Check | Criterion | Severity | Verif. | Source |
+|---|-------|-----------|----------|--------|--------|
+| C02 | Name of the zip file | `module_mymodule-VERSION.zip`, where VERSION is `x`, `x.y` or `x.y.z`. For a module of another software: `moduleothersoftware_mymodule-VERSION.zip` (e.g. `moduleprestashop_mymodule-1.0.zip`). Android apps, PDF and ODx documents may have any name, with an extension matching the file type. | Blocking | AI | Wiki *Name of package file* |
+| C03 | Root of the zip | The root of the zip contains the directory of the module itself (`mymodule/`). | Blocking | AI | Wiki §1 |
+| C04 | Deployment | The module must be installable with *Home > Setup > Modules > Deploy an external module*. Otherwise it is refused. | Blocking | Manual | Wiki *Publishing to DoliStore* |
+| C05 | Metapackage | A metapackage contains a `metapackage.conf` file at its root, listing one module per line, starting with the name of the metapackage (lines starting with `#` are comments). Online deployment is possible from Dolibarr v11. | Blocking | AI | Wiki *MetaPackages* |
 
 ### 3.2 Structure and descriptor
 
-| # | Check | Criterion | Verif. | Source |
-|---|-------|-----------|--------|--------|
-| C06 | Directory tree | Structure compliant with `htdocs/modulebuilder/template`: descriptor in `core/modules/modMyModule.class.php`, triggers in `core/triggers/`, setup pages in `admin/`, classes in `class/`, then `css/`, `js/`, `img/`, `lib/`, `sql/` (tables and indexes), `scripts/`, `docs/` (documentation and license), `langs/xx_XX/`, `theme/mytheme/` (only if the module provides its own theme), `build/` (packaging scripts). | Manual | Wiki §1 |
-| C07 | Command line scripts | The scripts of `scripts/` start with `#!/usr/bin/env php`. | Manual | Wiki §1 |
-| C08 | Module ID | The ID (number) of the module is between 100000 and 499999, and is taken from the range reserved by the author on the wiki page [List of modules id](https://wiki.dolibarr.org/index.php?title=List_of_modules_id). | Manual | Wiki *ID of module* |
+| # | Check | Criterion | Severity | Verif. | Source |
+|---|-------|-----------|----------|--------|--------|
+| C06 | Directory tree | Structure compliant with `htdocs/modulebuilder/template`: descriptor in `core/modules/modMyModule.class.php`, triggers in `core/triggers/`, setup pages in `admin/`, classes in `class/`, then `css/`, `js/`, `img/`, `lib/`, `sql/` (tables and indexes), `scripts/`, `docs/` (documentation and license), `langs/xx_XX/`, `theme/mytheme/` (only if the module provides its own theme), `build/` (packaging scripts). | Warning | AI | Wiki §1 |
+| C07 | Command line scripts | The PHP scripts of `scripts/` start with `#!/usr/bin/env php`. | Warning | AI | Wiki §1 |
+| C08 | Module ID | The ID (number) of the module is between 100000 and 499999, and is taken from the range reserved by the author on the wiki page [List of modules id](https://wiki.dolibarr.org/index.php?title=List_of_modules_id). | Blocking | AI | Wiki *ID of module* |
 
 ### 3.3 Coding rules
 
-| # | Check | Criterion | Verif. | Source |
-|---|-------|-----------|--------|--------|
-| C09 | Custom directory | The module works in `htdocs/custom/mymodule` (default) as well as in `htdocs/mymodule`. The loading of `main.inc.php` reuses the `$res` block of the examples of `htdocs/modulebuilder/`. Command line scripts may use `master.inc.php`. | Manual | Wiki §2 |
-| C10 | Inclusion of PHP files | Core files: `require_once DOL_DOCUMENT_ROOT.'/path'`. Files of the module: relative path or `__DIR__.'/../...'`. Files of another external module: `dol_include_once('/othermodule/...')`. | Manual | Wiki §3 |
-| C11 | Links to core objects | Links to standard objects (invoice, order, bank account...) use the `getNomUrl()` method of the class of the object. | Manual | Wiki §4 |
-| C12 | No writing in the program tree | No writing under `DOL_DOCUMENT_ROOT`, including temporary files. Write only into `documents` (`DOL_DATA_ROOT`). | Manual | Wiki §5 |
-| C13 | No core modification | The module does not modify or overwrite any file of the standard Dolibarr distribution. A need for a core change (hook, trigger, optional parameter...) must be proposed to the core team, preferably on the `develop` branch on GitHub. | Manual | Wiki §6 |
-| C14 | External communications | Allowed only for the features of the module itself (synchronization, notification...) or to collect statistics for the author, provided that an option allows to disable them. The contacted servers must not use a domain name that breaks the rules for using the Dolibarr brand. | Manual | Wiki §7 |
-| C15 | Code quality | Compliance with the [Dolibarr language and development rules](https://wiki.dolibarr.org/index.php/Language_and_development_rules). | Manual | Wiki §8 |
-| C16 | Language files | If the module is available in a language other than English, `langs/en_US/mymodule.lang` must exist. The English file is complete: no key present in another language may be missing in English. | Manual | Wiki §9 |
-| C17 | Legal compliance | The features do not break the law of the country of sale nor European law, GDPR included. | Manual | Wiki §10 |
-| C18 | Code license | License declared in the package: license file (e.g. `COPYING`, `LICENSE` or in `docs/`) and/or headers of the PHP files. License approved by the OSI, and compatible with GPL v3+ as soon as the module uses code, functions or methods of Dolibarr (except the API). Without any stated license, the module is considered as GPL v3+ (warning). License not approved by the OSI or not compatible with GPL v3+: refused. | Manual | ToU S1, Wiki §1, §11 |
-| C19 | Copyright of the original authors | If the module reuses the code of another module, the copyright notices of the original authors must not be removed (serious GPL violation, leading to the deactivation of the module, and of the account in case of repeat offence). | Manual | ToU S4 |
-| C20 | Too similar or conflicting module | For the same Dolibarr version, a module whose code is more than 50% identical to another one, or that conflicts with it (same file names, triggers, hooks or tables), may be refused or disabled. | Manual | ToU S4 |
-| C21 | Quick check of absence of critical security vulnerabilities | Quick review of the code (not a full audit) to detect obvious critical vulnerabilities: SQL injection (user input put into SQL without `$db->escape()` or a cast to `(int)`/`(float)`), XSS (user input printed without escaping), pages or ajax endpoints reachable without login or without permission check (no `restrictedArea()`, `$user->hasRight()` or `accessforbidden()`, unless the page is explicitly public), data modified without CSRF token (`newToken()`), code or command execution from user input (`eval()`, `exec()`, `system()`, `shell_exec()`, `passthru()`, `unserialize()`, `include` of a user-provided path), file upload or file access without control of the name and path (`dol_sanitizeFileName()`, path traversal with `../`), backdoor, hardcoded credentials or obfuscated code (e.g. `eval(base64_decode(...))`). A critical vulnerability leads to the refusal of the module. | Manual | DoliStore internal rule, Wiki §8 |
-| C99 | Other | Any other anomaly noticed on the package or the code that is not covered by the rules above. | Manual | DoliStore internal rule |
+| # | Check | Criterion | Severity | Verif. | Source |
+|---|-------|-----------|----------|--------|--------|
+| C09 | Custom directory | The module works in `htdocs/custom/mymodule` (default) as well as in `htdocs/mymodule`. The loading of `main.inc.php` reuses the `$res` block of the examples of `htdocs/modulebuilder/`. Command line scripts may use `master.inc.php`. | Blocking | AI | Wiki §2 |
+| C10 | Inclusion of PHP files | Core files: `require_once DOL_DOCUMENT_ROOT.'/path'`. Files of the module: relative path or `__DIR__.'/../...'`. Files of another external module: `dol_include_once('/othermodule/...')`. | Warning | AI | Wiki §3 |
+| C11 | Links to core objects | Links to standard objects (invoice, order, bank account...) use the `getNomUrl()` method of the class of the object. | Warning | AI | Wiki §4 |
+| C12 | No writing in the program tree | No writing under `DOL_DOCUMENT_ROOT`, including temporary files. Write only into `documents` (`DOL_DATA_ROOT`). | Blocking | AI | Wiki §5 |
+| C13 | No core modification | The module does not modify or overwrite any file of the standard Dolibarr distribution. A need for a core change (hook, trigger, optional parameter...) must be proposed to the core team, preferably on the `develop` branch on GitHub. | Blocking | AI | Wiki §6 |
+| C14 | External communications | Allowed only for the features of the module itself (synchronization, notification...) or to collect statistics for the author, provided that an option allows to disable them. The contacted servers must not use a domain name that breaks the rules for using the Dolibarr brand. | Blocking | AI | Wiki §7 |
+| C15 | Code quality | Compliance with the [Dolibarr language and development rules](https://wiki.dolibarr.org/index.php/Language_and_development_rules). | Warning | AI | Wiki §8 |
+| C16 | Language files | If the module is available in a language other than English, `langs/en_US/mymodule.lang` must exist. The English file is complete: no key present in another language may be missing in English. | Warning | AI | Wiki §9 |
+| C17 | Legal compliance | The features do not break the law of the country of sale nor European law, GDPR included. | Blocking | AI | Wiki §10 |
+| C18 | Code license | License declared in the package: license file (e.g. `COPYING`, `LICENSE` or in `docs/`) and/or headers of the PHP files. License approved by the OSI, and compatible with GPL v3+ as soon as the module uses code, functions or methods of Dolibarr (except the API). Without any stated license, the module is considered as GPL v3+ (warning). License not approved by the OSI or not compatible with GPL v3+: refused. | Blocking / Warning | AI | ToU S1, Wiki §1, §11 |
+| C19 | Copyright of the original authors | If the module reuses the code of another module, the copyright notices of the original authors must not be removed (serious GPL violation, leading to the deactivation of the module, and of the account in case of repeat offence). | Blocking | Manual | ToU S4 |
+| C20 | Too similar or conflicting module | For the same Dolibarr version, a module whose code is more than 50% identical to another one, or that conflicts with it (same file names, triggers, hooks or tables), may be refused or disabled. | Blocking | Manual | ToU S4 |
+| C21 | Quick check of absence of critical security vulnerabilities | Quick review of the code (not a full audit) to detect obvious critical vulnerabilities: SQL injection (user input put into SQL without `$db->escape()` or a cast to `(int)`/`(float)`), XSS (user input printed without escaping), pages or ajax endpoints reachable without login or without permission check (no `restrictedArea()`, `$user->hasRight()` or `accessforbidden()`, unless the page is explicitly public), data modified without CSRF token (`newToken()`), code or command execution from user input (`eval()`, `exec()`, `system()`, `shell_exec()`, `passthru()`, `unserialize()`, `include` of a user-provided path), file upload or file access without control of the name and path (`dol_sanitizeFileName()`, path traversal with `../`), backdoor, hardcoded credentials or obfuscated code (e.g. `eval(base64_decode(...))`). A critical vulnerability leads to the refusal of the module. | Blocking | AI | DoliStore internal rule, Wiki §8 |
+| C99 | Other | Any other anomaly noticed on the package or the code that is not covered by the rules above. | Blocking / Warning | AI / Manual | DoliStore internal rule |
 
 ### JSON response
 
