@@ -280,7 +280,7 @@ class modMarketplace extends DolibarrModules
 				'jobtype' => 'method',
 				'class' => '/marketplace/class/marketplaceaianalysis.class.php',
 				'objectname' => 'MarketplaceAiAnalysis',
-				'method' => 'analyzeOldestModuleOnSale',
+				'method' => 'analyzeNextModule',
 				'parameters' => '',
 				'comment' => 'MarketplaceAIAnalysisCronComment',
 				'frequency' => 1,

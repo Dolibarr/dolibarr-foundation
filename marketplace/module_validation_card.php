@@ -382,9 +382,17 @@ foreach ($files['zips'] as $f) {
 // Images are shown as a thumbnail gallery, opening in an integrated lightbox with prev/next navigation
 if (!empty($files['images'])) {
 	print '<tr class="oddeven"><td colspan="3"><div style="display:flex;flex-wrap:wrap;gap:6px">';
-	// The image used as cover on the website is highlighted
+	// The image used as cover on the website is shown first and highlighted
 	$coverName = marketplaceGetCoverFileName($object);
-	foreach (array_values($files['images']) as $idx => $f) {
+	$images = array();
+	foreach ($files['images'] as $f) {
+		if ($coverName !== '' && $f['name'] == $coverName) {
+			array_unshift($images, $f);
+		} else {
+			$images[] = $f;
+		}
+	}
+	foreach ($images as $idx => $f) {
 		$u = $urlImg.urlencode($f['rel']);
 		$meta = dol_print_size($f['size'], 1, 1).', '.dol_print_date((int) $f['date'], 'dayreduceformat');
 		$isCover = ($coverName !== '' && $f['name'] == $coverName);
@@ -427,21 +435,27 @@ if ($canValidate) {
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-actions" class="mkt-anchor">'.$langs->trans("ModuleActions").'</th></tr>';
 
 	print '<tr class="oddeven"><td>';
-	// AI control score of the module (a module with a score lower than 50 is not validated), then link to show the validation rules (doc/dolistore_rules.md) in a popup
+	// AI control score of the module (a module with a score lower than 50 is not validated), with a "?" picto to show the validation rules (doc/dolistore_rules.md) in a popup
 	$aiScore = marketplaceExtra($object, 'aiscore');
+	$aiDetail = (string) marketplaceExtra($object, 'aidetail');
+	$showAiDetail = (!is_null($aiScore) && $aiScore !== '' && $aiDetail !== '');
+	$rulesFile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
+	$rulesHtml = '';
 	print '<div>';
-	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AIControlScoreHelp")).'">'.$langs->trans("AIControlScore").'</span>: ';
+	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AIControlScoreHelp")).'">'.$langs->trans("AIControlScore").'</span>';
+	if (dol_is_file($rulesFile)) {
+		$rulesHtml = dolMd2Html((string) file_get_contents($rulesFile));
+		$rulesHtml = str_replace('<a href=', '<a target="_blank" rel="noopener noreferrer" href=', $rulesHtml);
+		print ' <a href="#" id="mkt-rules-link">'.img_picto($langs->trans("SeeFullListOfRules"), 'help').'</a> ';
+	}
+	print ': ';
 	if (is_null($aiScore) || $aiScore === '') {
 		print '<span class="opacitymedium">'.$langs->trans("AIControlNotDoneYet").'</span>';
 	} else {
 		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ((float) $aiScore < 50 ? 'danger' : 'success'));
-	}
-	$rulesFile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
-	$rulesHtml = '';
-	if (dol_is_file($rulesFile)) {
-		$rulesHtml = dolMd2Html((string) file_get_contents($rulesFile));
-		$rulesHtml = str_replace('<a href=', '<a target="_blank" rel="noopener noreferrer" href=', $rulesHtml);
-		print ' &nbsp; <a href="#" id="mkt-rules-link">'.$langs->trans("SeeFullListOfRules").'</a>';
+		if ($showAiDetail) {
+			print ' &nbsp; <a href="#" id="mkt-aidetail-link">'.$langs->trans("SeeAIAnalysisDetail").'</a>';
+		}
 	}
 	print '</div>';
 	// Number of errors and warnings of the automatic checks (same badges as the title bar)
@@ -503,6 +517,20 @@ $(document).ready(function() {
 	$("#mkt-rules-link").on("click", function(e) {
 		e.preventDefault();
 		$("#mkt-rules").dialog({modal: true, width: Math.min(1200, window.innerWidth - 40), height: window.innerHeight - 100, title: "'.dol_escape_js($langs->transnoentities("DoliStoreValidationRules")).'"});
+	});
+});
+</script>';
+	}
+
+	// Popup with the detail of the AI analysis, opened by the link at the right of the AI control score.
+	// The detail may contain excerpts of code with tags, so it is escaped instead of being stripped by dolPrintText().
+	if ($showAiDetail) {
+		print '<div id="mkt-aidetail" style="display:none;white-space:pre-wrap">'.dol_escape_htmltag($aiDetail, 0, 1).'</div>';
+		print '<script nonce="'.getNonce().'">
+$(document).ready(function() {
+	$("#mkt-aidetail-link").on("click", function(e) {
+		e.preventDefault();
+		$("#mkt-aidetail").dialog({modal: true, width: Math.min(1000, window.innerWidth - 40), height: window.innerHeight - 100, title: "'.dol_escape_js($langs->transnoentities("AIAnalysisDetail")).'"});
 	});
 });
 </script>';

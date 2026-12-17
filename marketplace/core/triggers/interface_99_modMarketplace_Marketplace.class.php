@@ -115,6 +115,20 @@ class InterfaceMarketplace extends DolibarrTriggers
 						}
 					}
 				}
+
+				// A new request of approval makes the AI control of the module obsolete, so it is reset to be done again.
+				// The website does not set oldcopy before the update, so a request is detected by a submission date set during this request.
+				if (!$error && $object->element == 'product' && empty($object->status) && !empty($object->array_options['options_marketplace_submitted'])
+					&& dol_now() - (int) $object->array_options['options_marketplace_submitted'] < 60
+					&& (!empty($object->array_options['options_marketplace_ai_analysis_detail']) || (isset($object->array_options['options_marketplace_ai_control_score']) && $object->array_options['options_marketplace_ai_control_score'] !== ''))) {
+					dol_syslog("Module id=".$object->id." submitted again for approval, so we reset its AI control");
+					$object->array_options['options_marketplace_ai_control_score'] = '';
+					$object->array_options['options_marketplace_ai_analysis_detail'] = '';
+					if ($object->updateExtraField('marketplace_ai_control_score', null, $user) < 0 || $object->updateExtraField('marketplace_ai_analysis_detail', null, $user) < 0) {
+						$this->errors = array_merge($this->errors, $object->errors);
+						$error++;
+					}
+				}
 		}
 
 		if ($error) {

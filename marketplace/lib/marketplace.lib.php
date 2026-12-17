@@ -444,9 +444,16 @@ function marketplaceValidationChecks($db, $product)
 
 	// Price and validity duration (a free module with a price of 0 is allowed)
 	$add($langs->trans('CheckPrice'), (!is_null($product->price) || marketplaceExtra($product, 'compprice') !== '') ? 'ok' : 'warning', price($product->price), 'The price is missing.');
+	// Validity duration (in days) is mandatory and must be a lifetime access (0) or at least the minimum of the setup (0 = no minimum)
 	$duration = marketplaceExtra($product, 'duration');
 	$hasDuration = !is_null($duration) && $duration !== '';
-	$add($langs->trans('CheckValidity'), $hasDuration ? 'ok' : 'error', $hasDuration ? ((int) $duration === 0 ? $langs->trans('lifeTimeAccess') : (string) $duration) : '', 'The validity duration is missing.');
+	$minDuration = getDolGlobalInt('MARKETPLACE_MIN_VALIDITY_DURATION', 365);
+	$durationOk = ($hasDuration && ((int) $duration === 0 || (int) $duration >= $minDuration));
+	$durationDetail = $hasDuration ? ((int) $duration === 0 ? $langs->trans('lifeTimeAccess') : ((int) $duration).' '.$langs->trans('days')) : '';
+	if ($minDuration > 0) {
+		$durationDetail .= ($durationDetail !== '' ? ' ' : '').'('.$langs->trans('ValidityMinimum', $minDuration.' '.$langs->trans('days')).')';
+	}
+	$add($langs->trans('CheckValidity'), $durationOk ? 'ok' : 'error', $durationDetail, $hasDuration ? 'The validity duration must be at least '.$minDuration.' days (or 0 for a lifetime access).' : 'The validity duration is missing.');
 
 	$sellers = marketplaceGetSellers($db, $product->id);
 	$add($langs->trans('CheckSeller'), count($sellers) == 1 ? 'ok' : (count($sellers) > 1 ? 'warning' : 'error'), count($sellers).' vendeur(s)');

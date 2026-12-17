@@ -23,6 +23,7 @@ Score of the AI control (computed by the scheduled job of the marketplace module
 - The score starts at 99. Each rule of severity **Warning** that is not respected removes 5 points, then each rule of severity **Blocking** that is not respected divides the score by 2.
 - For a rule of severity *Blocking / Warning*, the level returned by the AI decides (`error` = Blocking, `warning` = Warning). The levels `ok`, `na` and `manual` do not change the score.
 - The score is a decimal number between 0 (bad) and 99 (no failed rule). Example: 2 warnings and 1 blocking failure give (99 - 2 × 5) / 2 = 44.5.
+- The modules waiting for validation are controlled first, then the modules on sale. The score is reset when a module is submitted again for approval, so it is computed again on the new version.
 - **A module with a score lower than 50 is not validated.**
 
 JSON response format of an automated check (one response per section, see the example at the end of each section):
@@ -50,7 +51,7 @@ JSON response format of an automated check (one response per section, see the ex
 | F10 | Required field *Keywords* | Keywords filled in. | Blocking | Auto | `CheckRequired` |
 | F12 | Categories | Categories strictly related to the function of the module, 3 at most. | Blocking | AI | ToU S3-A |
 | F13 | Price filled in | Price filled in (0 is accepted for a free module). | Warning | Auto | `CheckPrice` |
-| F14 | Validity duration | Validity duration filled in (0 = lifetime access). | Blocking | Auto | `CheckValidity` |
+| F14 | Validity duration | Validity duration of the access to updates and downloads filled in, and equal to 0 (lifetime access) or at least N days, where N is the value of the parameter `MARKETPLACE_MIN_VALIDITY_DURATION` of the marketplace module (365 by default or if the value is not known, 0 = no minimum). This minimum is also checked by the website when the module is created or updated. | Blocking | Auto | DoliStore internal rule, `CheckValidity` |
 | F15 | Seller linked | Exactly one seller linked to the module (none = blocking, several = warning). | Blocking / Warning | Auto | `CheckSeller` |
 | F16 | Seller email | The linked seller has an email address. | Blocking | Auto | `CheckSellerEmail` |
 | F18 | Allowed external links | Links only in the long description, N at most for each language, where N is the value of the parameter `MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION` of the marketplace module (10 by default or if the value is not known, 0 = no limit). External links are the links to another website and the email links. This limit is checked by the website when the module is created or updated. Exclusively allowed targets: demo site, documentation or tutorial, contact page, home page of the company, forum, bug tracker or feature requests, contact email, social network, download of a complementary component that cannot be separated from the product, source code of the module. | Blocking | AI | ToU S3-B |
@@ -73,7 +74,7 @@ JSON response format of an automated check (one response per section, see the ex
 	"date": "2026-12-02T10:00:00Z",
 	"status": "warning",
 	"publishable": true,
-	"summary": {"ok": 21, "warning": 2, "error": 0, "manual": 1, "na": 1},
+	"summary": {"ok": 23, "warning": 2, "error": 0, "manual": 1, "na": 1},
 	"data": {
 		"version": "1.3.6",
 		"dolibarr_min": "V19",
@@ -102,7 +103,7 @@ JSON response format of an automated check (one response per section, see the ex
 		{"id": "F10", "label": "Required field Keywords", "level": "ok", "detail": "2 keywords", "reason": ""},
 		{"id": "F12", "label": "Categories", "level": "ok", "detail": "2 categories", "reason": ""},
 		{"id": "F13", "label": "Price filled in", "level": "ok", "detail": "0,00", "reason": ""},
-		{"id": "F14", "label": "Validity duration", "level": "ok", "detail": "Lifetime access", "reason": ""},
+		{"id": "F14", "label": "Validity duration", "level": "ok", "detail": "Lifetime access (minimum: 365 days)", "reason": ""},
 		{"id": "F15", "label": "Seller linked", "level": "ok", "detail": "1 seller", "reason": ""},
 		{"id": "F16", "label": "Seller email", "level": "ok", "detail": "", "reason": ""},
 		{"id": "F17", "label": "Demo site", "level": "warning", "detail": "No demo link", "reason": "A link to a demo site is strongly recommended."},

@@ -200,6 +200,18 @@ $itemmaxpendingmodules->defaultFieldValue = '0';
 $itemmaxpendingmodules->cssClass = 'width50';
 $itemmaxpendingmodules->helpText = $langs->trans("MARKETPLACE_MAX_MODULES_PENDING_APPROVAL_HELP");
 
+// Setup conf for the default validity duration (in days) proposed by the website when a seller submits a new module
+$itemdefaultvalidity = $formSetup->newItem('MARKETPLACE_DEFAULT_DURATION');
+$itemdefaultvalidity->defaultFieldValue = '730';
+$itemdefaultvalidity->cssClass = 'width50';
+$itemdefaultvalidity->helpText = $langs->trans("MARKETPLACE_DEFAULT_DURATION_HELP");
+
+// Setup conf for the minimum validity duration (in days) of the access to updates and downloads of a module
+$itemminvalidity = $formSetup->newItem('MARKETPLACE_MIN_VALIDITY_DURATION');
+$itemminvalidity->defaultFieldValue = '365';
+$itemminvalidity->cssClass = 'width50';
+$itemminvalidity->helpText = $langs->trans("MARKETPLACE_MIN_VALIDITY_DURATION_HELP");
+
 // Setup conf to show a message on the page to submit a new module (the page is reloaded on change to show or hide the message field)
 $itemshowmessage = $formSetup->newItem('MARKETPLACE_SHOW_MESSAGE_ON_NEW_MODULE_PAGE')->setAsYesNo();
 $itemshowmessage->fieldParams['forcereload'] = 1;

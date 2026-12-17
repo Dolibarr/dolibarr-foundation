@@ -25,7 +25,7 @@
 /**
  * Class to run the AI control of the modules on sale (scheduled job of the Marketplace module).
  *
- * The oldest module on sale that has no AI control score yet is unzipped into the temporary directory of the module,
+ * The next module pending validation, or else on sale, that has no AI control score yet is unzipped into the temporary directory of the module,
  * then sent to the AI service set into the setup of the AI module, with the rules of doc/dolistore_rules.md that have
  * the value AI into the column "Verif.". The score and the detail of the analysis are stored into the extrafields
  * marketplace_ai_control_score and marketplace_ai_analysis_detail of the module.
@@ -104,12 +104,14 @@ class MarketplaceAiAnalysis
 	}
 
 	/**
-	 * Scheduled job: run the AI control of the oldest module on sale that has not been controlled yet.
-	 * The modules whose last analysis failed are taken only after the modules never analyzed.
+	 * Scheduled job: run the AI control of the next module that has not been controlled yet (no score).
+	 * Order: the modules never analyzed before the modules whose last analysis failed, then the modules pending
+	 * validation (oldest request first) before the modules on sale (oldest module first).
+	 * The AI control of a module is reset when it is submitted again for approval (see the trigger of the module).
 	 *
 	 * @return	int		0 if OK (including when there is nothing to do), <0 if KO
 	 */
-	public function analyzeOldestModuleOnSale()
+	public function analyzeNextModule()
 	{
 		global $conf, $langs;
 
@@ -139,17 +141,23 @@ class MarketplaceAiAnalysis
 			return 0;
 		}
 
-		$efScore = 'ef.marketplace_ai_control_score';
-		$efDetail = 'ef.marketplace_ai_analysis_detail';
+		$efScore = marketplaceCol('aiscore');
+		$efDetail = marketplaceCol('aidetail');
+		$efSub = marketplaceCol('submitted');
+		$efReason = marketplaceCol('reason');
+		// Same definition of a pending module as the list of the modules to validate (see marketplaceGetListIds())
+		$sqlPending = "p.tosell = 0 AND (".$efReason." IS NULL OR ".$efReason." = '') AND ".$efSub." IS NOT NULL";
 
 		$sql = "SELECT p.rowid FROM ".$this->db->prefix()."product as p";
 		$sql .= " LEFT JOIN ".$this->db->prefix()."product_extrafields as ef ON ef.fk_object = p.rowid";
 		$sql .= " WHERE p.entity IN (".getEntity('product').")";
-		$sql .= " AND p.tosell = 1";
+		$sql .= " AND (p.tosell = 1 OR (".$sqlPending."))";
 		$sql .= " AND ".$efScore." IS NULL";
 		$sql .= " AND p.rowid IN (SELECT cp.fk_product FROM ".$this->db->prefix()."categorie_product as cp WHERE cp.fk_categorie IN (".implode(',', array_map('intval', $catIds))."))";
-		// Modules never analyzed first, then modules whose last analysis failed, the oldest first
-		$sql .= " ORDER BY (CASE WHEN ".$efDetail." IS NULL OR ".$efDetail." = '' THEN 0 ELSE 1 END) ASC, p.datec ASC, p.rowid ASC";
+		// Modules never analyzed before modules whose last analysis failed, then pending modules (oldest request first) before modules on sale (oldest first)
+		$sql .= " ORDER BY (CASE WHEN ".$efDetail." IS NULL OR ".$efDetail." = '' THEN 0 ELSE 1 END) ASC,";
+		$sql .= " (CASE WHEN p.tosell = 0 THEN 0 ELSE 1 END) ASC,";
+		$sql .= " (CASE WHEN p.tosell = 0 THEN ".$efSub." ELSE p.datec END) ASC, p.rowid ASC";
 
 		$resql = $this->db->query($sql);
 		if (!$resql) {
@@ -296,6 +304,9 @@ class MarketplaceAiAnalysis
 	{
 		global $user;
 
+		// The detail contains excerpts of the module (provided by the seller) or answers of the AI service. A text extrafield
+		// that looks like HTML is output without escaping, so the tag chars are replaced by look-alike chars to never store HTML.
+		$detail = strtr($detail, array('<' => "\u{2039}", '>' => "\u{203A}"));
 		$product->array_options['options_marketplace_ai_analysis_detail'] = dol_trunc($detail, self::MAX_DETAIL_SIZE, 'right', 'UTF-8', 1);
 		$result = $product->updateExtraField('marketplace_ai_analysis_detail', null, $user);
 		if ($result >= 0 && !is_null($score)) {
