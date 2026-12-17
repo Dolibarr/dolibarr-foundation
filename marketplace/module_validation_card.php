@@ -72,6 +72,8 @@ if (!$res) {
  * @var Societe $mysoc
  */
 require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
+require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
+require_once DOL_DOCUMENT_ROOT.'/core/lib/parsemd.lib.php';
 dol_include_once('/marketplace/lib/marketplace.lib.php');
 
 // Translations
@@ -87,6 +89,7 @@ $id = GETPOSTINT('id');
 $action = GETPOST('action', 'aZ09');
 $reason = GETPOST('reason', 'alphanohtml');
 $mode = GETPOST('mode', 'aZ09') ? GETPOST('mode', 'aZ09') : 'pending';
+$attribute = GETPOST('attribute', 'aZ09');
 
 // Load the product with its extrafields and translations
 $object = new Product($db);
@@ -101,6 +104,12 @@ if (getDolGlobalInt('MAIN_MULTILANGS') && empty($object->multilangs)) {
 $canValidate = $user->hasRight('marketplace', 'module', 'validate');
 $reasonKey = 'options_'.marketplaceValidationKeys()['reason'];
 
+// Extrafields that can be edited from the card: original module of a copy or of a fork
+$mktKeys = marketplaceValidationKeys();
+$editableExtraKeys = array($mktKeys['duplicateof'], $mktKeys['forkof']);
+$extrafields = new ExtraFields($db);
+$extrafields->fetch_name_optionals_label($object->table_element);
+
 // Navigation within the current list (previous / next module)
 $ids = marketplaceGetListIds($db, $mode);
 $pos = array_search((int) $object->id, $ids, true);
@@ -112,6 +121,28 @@ $urlCard = dol_buildpath('/marketplace/module_validation_card.php', 1).'?mode='.
 /*
  *  Actions
  */
+if ($action == 'update_extras' && $_SERVER['REQUEST_METHOD'] == 'POST') {
+	if (!$canValidate || !in_array($attribute, $editableExtraKeys, true)) {
+		accessforbidden();
+	}
+	if (GETPOST('token') != newToken()) {
+		accessforbidden('Bad token');
+	}
+	// Keep the old values for the triggers (the marketplace trigger compares the status)
+	$object->oldcopy = dol_clone($object, 1);  // @phan-suppress-current-line PhanTypeMismatchProperty
+	$result = $extrafields->setOptionalsFromPost(null, $object, $attribute);
+	if ($result >= 0) {
+		$result = $object->updateExtraField($attribute, 'PRODUCT_MODIFY');
+	}
+	if ($result < 0) {
+		setEventMessages($object->error, $object->errors, 'errors');
+		$action = 'edit_extras';
+	} else {
+		header("Location: ".$urlCard.$object->id);
+		exit;
+	}
+}
+
 if (in_array($action, array('validate', 'refuse', 'unpublish')) && $_SERVER['REQUEST_METHOD'] == 'POST') {
 	if (!$canValidate) {
 		accessforbidden();
@@ -222,7 +253,7 @@ $row = function ($label, $value) {
 llxHeader('', $langs->trans($page_name).' '.$object->ref, '', '', 0, 0, '', '', '', 'mod-marketplace page-validation-card');
 
 // Subheader
-$linkback = '<a href="'.dol_buildpath('/marketplace/module_validation.php', 1).'">'.$langs->trans("BackToList").'</a>';
+$linkback = '<a href="'.dol_buildpath('/marketplace/module_validation.php', 1).'">'.img_picto($langs->trans("BackToList"), 'back', 'class="pictofixedwidth"').'<span class="hideonsmartphone">'.$langs->trans("BackToList").'</span></a>';
 
 print load_fiche_titre($langs->trans($page_name).' : '.$object->ref, $linkback, 'fa-puzzle-piece');
 
@@ -248,6 +279,10 @@ print '<style>
 #mkt-lb-close{top:16px;right:16px;font-size:20px;padding:8px 13px}
 #mkt-lb-bar{color:#eee;margin-top:10px;text-align:center;font-size:13px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
 #mkt-lb-bar a{color:#8ecae6}
+#mkt-rules table{border-collapse:collapse;margin-bottom:12px}
+#mkt-rules th,#mkt-rules td{border:1px solid #ccc;padding:3px 6px;vertical-align:top;text-align:left}
+#mkt-rules th{background:var(--colorbacktitle1,#e9eaed)}
+#mkt-rules pre{white-space:pre-wrap;word-break:break-all}
 </style>';
 
 // Navigation bar: back to list, previous / next, anchors, counters
@@ -271,7 +306,11 @@ print '<div class="mkt-cols">';
 // Left column: information and descriptions
 print '<div style="flex:3 1 560px">';
 
-print '<table class="noborder centpercent"><tr class="liste_titre"><th colspan="2" id="mkt-infos" class="mkt-anchor">'.$langs->trans("Infos").'</th></tr>';
+// Link to the product card in edit mode, for users allowed to edit it
+$urlEditProduct = DOL_URL_ROOT.'/product/card.php?id='.$object->id.'&action=edit&token='.newToken();
+$canEditProduct = $object->isService() ? $user->hasRight('service', 'creer') : $user->hasRight('produit', 'creer');
+print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-infos" class="mkt-anchor">'.$langs->trans("Infos").'</th>';
+print '<th class="right">'.($canEditProduct ? '<a href="'.dolPrintHTMLForAttributeUrl($urlEditProduct).'">'.img_picto($langs->trans("Modify"), 'edit').'</a>' : '').'</th></tr>';
 print $row($langs->trans("Ref"), $object->getNomUrl(1));
 print $row($langs->trans("Label"), dol_escape_htmltag($object->label));
 print $row($langs->trans("Status"), $object->getLibStatut(5, 0));
@@ -291,22 +330,41 @@ print $row($langs->trans("ComplementaryPriceHT"), $e('compprice'));
 $duration = marketplaceExtra($object, 'duration');
 print $row($langs->trans("MarketplaceValidityDuration"), (!is_null($duration) && $duration !== '' && (int) $duration === 0) ? $langs->trans("lifeTimeAccess") : $e('duration'));
 print $row($langs->trans("DisclaimerMessage"), $e('disclaimer'));
-print $row($langs->trans("WantToIncludeSourceInCore"), yn((int) marketplaceExtra($object, 'coresource')));
-// Original module when the service is declared as a copy or a fork
+// Original module when the service is declared as a copy or a fork (editable by the validators)
 foreach (array('duplicateof' => 'DuplicateOf', 'forkof' => 'ForkOf') as $alias => $lab) {
+	$extraKey = $mktKeys[$alias];
 	$val = marketplaceExtra($object, $alias);
-	if ($val !== '' && $val > 0) {
-		$other = new Product($db);
-		$other->fetch((int) $val);
-		print $row($langs->trans($lab), $other->getNomUrl(1));
+	$html = '';
+	if ($canValidate && $action == 'edit_extras' && $attribute == $extraKey) {
+		$html .= '<form method="POST" action="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id).'">';
+		$html .= '<input type="hidden" name="token" value="'.newToken().'">';
+		$html .= '<input type="hidden" name="action" value="update_extras">';
+		$html .= '<input type="hidden" name="attribute" value="'.dolPrintHTMLForAttribute($extraKey).'">';
+		$html .= $extrafields->showInputField($extraKey, $val, '', '', '', '', $object, $object->table_element);
+		$html .= ' <input type="submit" class="button smallpaddingimp" value="'.dolPrintHTMLForAttribute($langs->trans("Save")).'">';
+		$html .= ' <a class="button button-cancel smallpaddingimp" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id).'">'.$langs->trans("Cancel").'</a>';
+		$html .= '</form>';
+	} else {
+		if ($val !== '' && $val > 0) {
+			$other = new Product($db);
+			if ($other->fetch((int) $val) > 0) {
+				$html .= $other->getNomUrl(1);
+			}
+		}
+		if ($canValidate) {
+			$html .= ' <a class="editfielda" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=edit_extras&token='.newToken().'&attribute='.$extraKey).'">'.img_edit($langs->trans("Modify")).'</a>';
+		}
 	}
+	print $row($langs->trans($lab), $html);
 }
 print $row($langs->trans("LawViolation"), $e('law'));
-print $row($langs->trans("LastReasonDisabled"), $e('reason'));
+print $row($langs->trans("LastReasonDisabled"), dol_nl2br(dolPrintText(marketplaceExtra($object, 'reason'))));
 print '</table><br>';
 
 // Files attached to the service
-print '<table class="noborder centpercent"><tr class="liste_titre"><th colspan="3" id="mkt-files" class="mkt-anchor">'.$langs->trans("Files").'</th></tr>';
+$urlDocTab = DOL_URL_ROOT.'/product/document.php?id='.$object->id;
+print '<table class="noborder centpercent"><tr class="liste_titre"><th colspan="2" id="mkt-files" class="mkt-anchor">'.$langs->trans("Files").'</th>';
+print '<th class="right">'.($canEditProduct ? '<a href="'.dolPrintHTMLForAttributeUrl($urlDocTab).'">'.img_picto($langs->trans("Modify"), 'edit').'</a>' : '').'</th></tr>';
 $urlDoc = DOL_URL_ROOT.'/document.php?modulepart=produit&entity='.((int) (empty($object->entity) ? 1 : $object->entity)).'&file=';
 $urlImg = DOL_URL_ROOT.'/viewimage.php?modulepart=product&entity='.((int) (empty($object->entity) ? 1 : $object->entity)).'&file=';
 if (empty($files['zips']) && empty($files['images']) && empty($files['others'])) {
@@ -335,14 +393,17 @@ foreach ($files['others'] as $f) {
 }
 print '</table><br>';
 
-// Label, description and note in each language
+// Label, description and note in each language (the description is shown on a line below the language and the label)
 $urlTrad = DOL_URL_ROOT.'/product/traduction.php?action=edit&token='.newToken().'&id='.$object->id;
-print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-desc" class="mkt-anchor">'.$langs->trans("Language").'</th><th>'.$langs->trans("Label").'</th><th>'.$langs->trans("DescriptionAndNote").'</th><th class="right"><a href="'.$urlTrad.'">'.img_picto($langs->trans("Modify"), 'edit').'</a></th></tr>';
-print '<tr class="oddeven"><td class="tdtop">Default</td><td class="tdtop">'.dol_escape_htmltag($object->label).'</td><td class="small">'.dolPrintHTML($object->description).(!empty($object->note_public) ? '<hr>'.dolPrintHTML($object->note_public) : '').'</td><td></td></tr>';
+print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-desc" class="mkt-anchor">'.$langs->trans("Language").'</th><th>'.$langs->trans("Label").'</th><th class="right"><a href="'.$urlTrad.'">'.img_picto($langs->trans("Modify"), 'edit').'</a></th></tr>';
+print '<tr class="trforbreaknobg"><td class="tdtop">Default</td><td class="tdtop">'.dol_escape_htmltag($object->label).'</td><td></td></tr>';
+print '<tr><td colspan="2" class="small">'.dolPrintHTML($object->description).(!empty($object->note_public) ? '<hr>'.dolPrintHTML($object->note_public) : '').'</td><td></td></tr>';
 foreach (array('fr_FR', 'en_US', 'de_DE', 'it_IT', 'es_ES') as $code) {
 	$ml = isset($object->multilangs[$code]) ? $object->multilangs[$code] : array();
 	$note = isset($ml['note']) ? $ml['note'] : (isset($ml['other']) ? $ml['other'] : '');
-	print '<tr class="oddeven"><td class="tdtop">'.$code.'</td><td class="tdtop">'.dol_escape_htmltag(isset($ml['label']) ? $ml['label'] : '').'</td><td class="small">'.dolPrintHTML(isset($ml['description']) ? $ml['description'] : '').(!empty($note) ? '<hr>'.dolPrintHTML($note) : '').'</td><td></td></tr>';
+	$flag = picto_from_langcode($code);
+	print '<tr class="trforbreaknobg"><td class="tdtop">'.($flag ? $flag.' ' : '').$code.'</td><td class="tdtop">'.dol_escape_htmltag(isset($ml['label']) ? $ml['label'] : '').'</td><td></td></tr>';
+	print '<tr><td colspan="2" class="small">'.dolPrintHTML(isset($ml['description']) ? $ml['description'] : '').(!empty($note) ? '<hr>'.dolPrintHTML($note) : '').'</td><td></td></tr>';
 }
 print '</table>';
 print '</div>';
@@ -359,17 +420,25 @@ if ($canValidate) {
 	// Buttons that fill the reason (from the checks or from predefined texts)
 	print '<tr class="oddeven"><td>';
 	print '<div class="opacitymedium">'.$langs->trans("ReasonQuickFill").'</div>';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsErr)).'">'.$langs->trans("FillFromErrors").' ('.count($reasonsErr).')</button> ';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsAll)).'">'.$langs->trans("FillFromAllIssues").' ('.count($reasonsAll).')</button> ';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsErr), 0, 1).'">'.$langs->trans("FillFromErrors").' ('.count($reasonsErr).')</button> ';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsAll), 0, 1).'">'.$langs->trans("FillFromAllIssues").' ('.count($reasonsAll).')</button> ';
 	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="">'.$langs->trans("Clear").'</button><br>';
 	foreach (marketplaceGetQuickReasons() as $lab => $txt) {
-		print '<button type="button" class="button smallpaddingimp mkt-reasonbtn mkt-fill" data-mode="append" data-text="'.dol_escape_htmltag('- '.$txt).'">+ '.$langs->trans($lab).'</button>';
+		print '<button type="button" class="button smallpaddingimp nobold mkt-reasonbtn mkt-fill" data-mode="append" data-text="'.dol_escape_htmltag('- '.$txt).'">+ '.$langs->trans($lab).'</button>';
+	}
+	// Link to show the validation rules (doc/dolistore_rules.md) in a popup
+	$rulesFile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
+	$rulesHtml = '';
+	if (dol_is_file($rulesFile)) {
+		$rulesHtml = dolMd2Html((string) file_get_contents($rulesFile));
+		$rulesHtml = str_replace('<a href=', '<a target="_blank" rel="noopener noreferrer" href=', $rulesHtml);
+		print '<div class="margintoponly"><a href="#" id="mkt-rules-link">'.$langs->trans("SeeFullListOfRules").'</a></div>';
 	}
 	print '</td></tr>';
 
 	// Reason (stored in an extrafield limited to 255 characters) and email option
 	print '<tr class="oddeven"><td>';
-	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="255" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason ? $reason : marketplaceExtra($object, 'reason')).'</textarea>';
+	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="255" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason ? $reason : marketplaceExtra($object, 'reason'), 0, 1).'</textarea>';
 	print '<div class="opacitymedium right"><span id="mkt-count">0</span>/255</div>';
 	print '<label><input type="checkbox" name="sendmail" value="1" checked> '.$langs->trans("SendEmailToSeller").'</label>';
 	print '</td></tr>';
@@ -401,6 +470,19 @@ if ($canValidate) {
 	});
 })();
 </script>';
+
+	// Popup with the validation rules, opened by the link under the quick reason buttons
+	if ($rulesHtml !== '') {
+		print '<div id="mkt-rules" style="display:none">'.$rulesHtml.'</div>';
+		print '<script nonce="'.getNonce().'">
+$(document).ready(function() {
+	$("#mkt-rules-link").on("click", function(e) {
+		e.preventDefault();
+		$("#mkt-rules").dialog({modal: true, width: Math.min(1200, window.innerWidth - 40), height: window.innerHeight - 100, title: "'.dol_escape_js($langs->transnoentities("DoliStoreValidationRules")).'"});
+	});
+});
+</script>';
+	}
 } else {
 	// The user can see the card but is not allowed to act
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-actions" class="mkt-anchor">'.$langs->trans("ModuleActions").'</th></tr>';

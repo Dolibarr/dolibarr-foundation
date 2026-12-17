@@ -491,7 +491,8 @@ function marketplaceGetQuickReasons()
 		'QuickReason_Desc' => 'The description is missing or too short.',
 		'QuickReason_Translations' => 'Translations are incomplete (FR, EN, DE, IT, ES).',
 		'QuickReason_Versions' => 'The Dolibarr/PHP version information is missing or inconsistent.',
-		'QuickReason_Duplicate' => 'This module is a copy of an existing module.',
+		'QuickReason_Duplicate' => 'This module is a duplicate of an existing module.',
+		'QuickReason_Fork' => 'This module is a fork of an existing module.',
 		'QuickReason_Quality' => 'The module does not meet our quality requirements.',
 		'QuickReason_Legal' => 'The module violates the marketplace rules or the law.',
 	);
