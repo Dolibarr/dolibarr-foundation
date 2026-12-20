@@ -6,8 +6,9 @@ Ce document synthétise les non-conformités relevées lors de l'audit initial d
 
 - **Projet LNE :** 25-760 ;
 - **Système audité :** Dolibarr, module « Journaux inaltérables 2 », version 2.X.Y avec X >= 0 et Y >= 0 ;
-- **Référentiel :** certification des systèmes de caisse, révision 1.8 ;
 - **Dates de l'audit :** 1er juin 2026 pour la robustesse à distance, puis du 3 au 5 juin 2026 pour les évaluations documentaire, fonctionnelle et organisationnelle ;
+- **Référentiel des exigences de conformité:** certification des systèmes de caisse, révision 1.8 ;
+- **Documentation du système audité:** fichier dans `doc/Certification/*.odt` ;
 - **Sources :** rapport `Audit_initial_Dolibarr - Audit Initial.pdf` et fiches `Fiches NC - réponses DoliCloud.docx`.
 
 Les statuts indiqués ci-dessous reflètent uniquement le contenu de ces deux documents.
