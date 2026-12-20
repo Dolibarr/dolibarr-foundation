@@ -192,9 +192,9 @@ if ($action == 'dolibarrping'
 				captureserverSetFieldsFromReceivedData($captureserver, $tmparrayreceived);
 				// Versions are received with a name different from the column name
 				if (is_array($tmparrayreceived)) {
-					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? 'unknown';
-					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? 'unknown';
-					$captureserver->versionblockedlogcert = $tmparrayreceived['versionblockedlogcert_full'] ?? 'unknown';
+					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? null;
+					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? null;
+					$captureserver->versionblockedlogcert = $tmparrayreceived['versionblockedlogcert_full'] ?? null;
 				}
 			}
 
@@ -204,13 +204,13 @@ if ($action == 'dolibarrping'
 
 				if (is_array($tmparray)) {
 					if ($action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
-						$captureserver->registername = $tmparray['company_name'] ?? 'unknown';
-						$captureserver->registeremail = $tmparray['company_email'] ?? 'unknown';
-						$captureserver->registerprofid = $tmparray['company_idprof1'] ?? 'unknown';
+						$captureserver->registername = $tmparray['company_name'] ?? null;
+						$captureserver->registeremail = $tmparray['company_email'] ?? null;
+						$captureserver->registerprofid = $tmparray['company_idprof1'] ?? null;
 
-						$captureserver->versiondolibarr = $tmparray['version_full'] ?? 'unknown';
-						$captureserver->versionblockedlog = $tmparray['versionblockedlog_full'] ?? 'unknown';
-						$captureserver->versionblockedlogcert = $tmparray['versionblockedlogcert_full'] ?? 'unknown';
+						$captureserver->versiondolibarr = $tmparray['version_full'] ?? null;
+						$captureserver->versionblockedlog = $tmparray['versionblockedlog_full'] ?? null;
+						$captureserver->versionblockedlogcert = $tmparray['versionblockedlogcert_full'] ?? null;
 						$captureserver->country_code = $tmparray['country_code'] ?? '';
 					}
 
@@ -380,9 +380,9 @@ if ($action == 'dolibarrping'
 				captureserverSetFieldsFromReceivedData($captureserver, $tmparrayreceived);
 				// Versions are received with a name different from the column name
 				if (is_array($tmparrayreceived)) {
-					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? 'unknown';
-					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? 'unknown';
-					$captureserver->versionblockedlogcert = $tmparrayreceived['versionblockedlogcert_full'] ?? 'unknown';
+					$captureserver->versiondolibarr = $tmparrayreceived['version_full'] ?? null;
+					$captureserver->versionblockedlog = $tmparrayreceived['versionblockedlog_full'] ?? null;
+					$captureserver->versionblockedlogcert = $tmparrayreceived['versionblockedlogcert_full'] ?? null;
 				}
 			}
 
@@ -392,13 +392,13 @@ if ($action == 'dolibarrping'
 
 				if (is_array($tmparray)) {
 					if ($action == 'dolibarrregistration' || $action == 'dolibarrregistrationcert') {
-						$captureserver->registername = $tmparray['company_name'] ?? 'unknown';
-						$captureserver->registeremail = $tmparray['company_email'] ?? 'unknown';
-						$captureserver->registerprofid = $tmparray['company_idprof1'] ?? 'unknown';
+						$captureserver->registername = $tmparray['company_name'] ?? null;
+						$captureserver->registeremail = $tmparray['company_email'] ?? null;
+						$captureserver->registerprofid = $tmparray['company_idprof1'] ?? null;
 
-						$captureserver->versiondolibarr = $tmparray['version_full'] ?? 'unknown';
-						$captureserver->versionblockedlog = $tmparray['versionblockedlog_full'] ?? 'unknown';
-						$captureserver->versionblockedlogcert = $tmparray['versionblockedlogcert_full'] ?? 'unknown';
+						$captureserver->versiondolibarr = $tmparray['version_full'] ?? null;
+						$captureserver->versionblockedlog = $tmparray['versionblockedlog_full'] ?? null;
+						$captureserver->versionblockedlogcert = $tmparray['versionblockedlogcert_full'] ?? null;
 						$captureserver->country_code = $tmparray['country_code'] ?? '';
 					}
 
