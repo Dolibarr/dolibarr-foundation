@@ -371,6 +371,7 @@ foreach ($sellers as $s) {
 print $row($langs->trans("Seller"), $sellerHtml);
 print $row($langs->trans("DateRequestToBeOnline"), dol_print_date(marketplaceExtra($object, 'submitted'), 'dayhour'));
 print $row($langs->trans("ModuleVersion"), $e('version'));
+print $row($langs->trans("ModuleId"), $e('moduleid'));
 print $row('Dolibarr min / max', $e('dolmin').' / '.$e('dolmax'));
 print $row('PHP min / max', $e('phpmin').' / '.$e('phpmax'));
 print $row($langs->trans("ModuleKeywords"), $e('keywords'));

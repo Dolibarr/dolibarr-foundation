@@ -131,6 +131,7 @@ function marketplaceValidationKeys()
 {
 	return array(
 		'version' => 'marketplace_module_version',
+		'moduleid' => 'marketplace_module_id',
 		'dolmin' => 'marketplace_min_version',
 		'dolmax' => 'marketplace_max_version',
 		'phpmin' => 'marketplace_php_min_version',
@@ -221,6 +222,65 @@ function marketplaceExtra($product, $alias)
 	$keys = marketplaceValidationKeys();
 	$k = 'options_'.$keys[$alias];
 	return isset($product->array_options[$k]) ? $product->array_options[$k] : '';
+}
+
+/**
+ * Read the Dolibarr module ID from the descriptor of a zip package.
+ * The PHP files of the package are read as text, never executed.
+ *
+ * @param  string $zipfile Full path of the zip file
+ * @return int|string      Module ID, or an empty string if it cannot be read
+ */
+function marketplaceGetModuleIdFromZip($zipfile)
+{
+	if (!class_exists('ZipArchive')) {
+		return '';
+	}
+
+	$zip = new ZipArchive();
+	if ($zip->open($zipfile) !== true) {
+		return '';
+	}
+
+	$moduleId = '';
+	for ($i = 0; $i < $zip->numFiles; $i++) {
+		$filename = (string) $zip->getNameIndex($i);
+		if (!preg_match('/(^|\/)core\/modules\/mod[^\/]*\.class\.php$/i', $filename)) {
+			continue;
+		}
+		$content = $zip->getFromIndex($i);
+		if ($content === false) {
+			continue;
+		}
+		$matches = array();
+		if (preg_match('/^\s*\$this\s*->\s*numero\s*=\s*([0-9]+)\s*;/m', $content, $matches)) {
+			$moduleId = (int) $matches[1];
+			break;
+		}
+	}
+	$zip->close();
+
+	return $moduleId;
+}
+
+/**
+ * Check that a module ID is an integer in the range reserved for external modules.
+ *
+ * @param  mixed $moduleId Module ID to check
+ * @return bool            True if the ID is between 100000 and 499999
+ */
+function marketplaceModuleIdIsValid($moduleId)
+{
+	if (!is_scalar($moduleId)) {
+		return false;
+	}
+	$moduleId = (string) $moduleId;
+	if (!preg_match('/^[0-9]+$/', $moduleId)) {
+		return false;
+	}
+	$moduleId = (int) $moduleId;
+
+	return $moduleId >= 100000 && $moduleId <= 499999;
 }
 
 /**
@@ -466,6 +526,11 @@ function marketplaceValidationChecks($db, $product)
 	foreach ($required as $alias => $lab) {
 		$add($langs->trans('CheckRequired').' '.$langs->trans($lab), marketplaceExtra($product, $alias) !== '' ? 'ok' : 'error', '', 'Required field missing: '.$langsEn->transnoentitiesnoconv($lab).'.');
 	}
+
+	// Module ID read from the package during submission
+	$moduleId = marketplaceExtra($product, 'moduleid');
+	$moduleIdValue = is_scalar($moduleId) ? (string) $moduleId : '';
+	$add($langs->trans('CheckModuleId'), marketplaceModuleIdIsValid($moduleId) ? 'ok' : 'error', dol_escape_htmltag($moduleIdValue), 'The module ID must be between 100000 and 499999.');
 
 	// Dolibarr versions: min must not be greater than max (letters like "V" are ignored)
 	$dmin = marketplaceExtra($product, 'dolmin');

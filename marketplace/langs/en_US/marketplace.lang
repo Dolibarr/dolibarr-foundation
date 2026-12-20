@@ -74,6 +74,7 @@ DefaultMarketPlaceVersions=Marketplace versions
 DefaultMarketPlaceDiscounts=Marketplace discounts
 
 ModuleVersion=Version
+ModuleId=ID of module descriptor
 DolibarrMin=Dolibarr min
 DolibarrMax=Dolibarr max
 WantToIncludeSourceInCore=Ok for sources in core
@@ -488,6 +489,7 @@ CheckZip=Module zip file
 CheckDescription=Description filled in
 CheckTranslation=Translation
 CheckRequired=Required field
+CheckModuleId=Module ID (100000-499999)
 CheckDolVersions=Consistent Dolibarr versions
 CheckPhpVersions=Consistent PHP versions
 CheckPrice=Price filled in

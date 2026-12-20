@@ -561,6 +561,7 @@ class modMarketplace extends DolibarrModules
 		$result22=$extrafields->addExtraField('marketplace_ai_analysis_detail', "AIAnalysisDetail", 'text', 110180, '2000', 'product', 0, 0, '', '', 1, '', -1, 'AIAnalysisDetailHelp', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")', 0, 0);
 		$result23=$extrafields->addExtraField('marketplace_ai_control_score', "AIControlScore", 'double', 110190, '24,8', 'product', 0, 0, '', '', 1, '', 1, 'AIControlScoreHelp', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")', 0, 0);
 		$result24=$extrafields->addExtraField('marketplace_duplicate_of_core', "DuplicateOfCoreFeature", 'varchar', 110153, '255', 'product', 0, 0, '', '', 1, '', 1, 'WhenModuleDuplicatesACoreFeature', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")', 0, 0, array('csslist'=>'tdoverflowmax100'));
+		$result25=$extrafields->addExtraField('marketplace_module_id',          "ModuleId", 'int', 110015, 6, 'product', 0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 
 
 		// Permissions
