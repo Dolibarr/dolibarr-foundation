@@ -37,6 +37,14 @@ JSON response format of an automated check (one response per section, see the ex
 - `checks`: one entry per ID of the tables below, all the rules of the section must be present. Each entry contains `id`, `label` (English), `level` (`ok`, `warning`, `error`, `manual` = the tool cannot conclude and a human review is required, `na` = not applicable), `detail` (short info), `reason` (English text proposed to the seller, empty if `ok` or `na`) and `evidence` (optional: field, file, line or excerpt that justifies the result).
 - Any anomaly noticed that is not covered by a rule of the section must be reported into the dedicated rule *Other* of the section (`F99`, `I99` or `C99`), with one `evidence` item per anomaly. Its `level` is the most severe level of these anomalies (`ok` if no anomaly was found).
 
+Markdown report format of the AI analysis (human-readable report associated to the JSON responses, stored in the field *AI analysis detail* of the module):
+- The report must be written in Markdown (`.md` format).
+- It must contain the following section titles, each rendered in **bold and blue** (Markdown with HTML: `<span style="color: blue;">**Title**</span>`):
+  - **Synthesis**: global result of the control (score, publishable or not, main findings).
+  - **Failed blocking rules**: list of the blocking rules not respected. For each rule: its ID, label, reason and evidence.
+  - **Failed warning rules**: list of the warning rules not respected, same format as above.
+- The code of each rule (a letter followed by digits, e.g. `F01`, `F99`, `I05`, `C21`, `C99`) must also be rendered in **bold** wherever it is mentioned in the report (e.g. `**F01**`, `**C21**`).
+
 
 ## 1. Module page content
 
@@ -205,7 +213,14 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 | C19 | Copyright of the original authors | If the module reuses the code of another module, the copyright notices of the original authors must not be removed (serious GPL violation, leading to the deactivation of the module, and of the account in case of repeat offence). | Blocking | Manual | ToU S4 |
 | C20 | Too similar or conflicting module | For the same Dolibarr version, a module whose code is more than 50% identical to another one, or that conflicts with it (same file names, triggers, hooks or tables), may be refused or disabled. | Blocking | Manual | ToU S4 |
 | C21 | Quick check of absence of critical security vulnerabilities | Quick review of the code (not a full audit) to detect obvious critical vulnerabilities: SQL injection (user input put into SQL without `$db->escape()` or a cast to `(int)`/`(float)`), XSS (user input printed without escaping), pages or ajax endpoints reachable without login or without permission check (no `restrictedArea()`, `$user->hasRight()` or `accessforbidden()`, unless the page is explicitly public), data modified without CSRF token (`newToken()`), code or command execution from user input (`eval()`, `exec()`, `system()`, `shell_exec()`, `passthru()`, `unserialize()`, `include` of a user-provided path), file upload or file access without control of the name and path (`dol_sanitizeFileName()`, path traversal with `../`), backdoor, hardcoded credentials or obfuscated code (e.g. `eval(base64_decode(...))`). A critical vulnerability leads to the refusal of the module. | Blocking | AI | DoliStore internal rule, Wiki §8 |
+| C22 | No license number requirement | A license number (license key, activation code, subscription key...) must not be required for the use or the update of the module, unless a legal obligation makes it unavoidable. Any mechanism that blocks or limits the features of the module, or the access to its updates, until a license number is provided is forbidden. | Blocking | AI | DoliStore internal rule |
 | C99 | Other | Any other anomaly noticed on the package or the code that is not covered by the rules above. One `evidence` item per anomaly, with its `level` and, for a warning, its `penalty`: 1 (minor) to 5 (serious) points removed from the score according to its gravity. | Blocking / Warning | AI / Manual | DoliStore internal rule |
+
+### Known false positives for rule C21
+
+The following patterns are known false positives of the C21 quick security check. They must not be reported as critical vulnerabilities:
+
+- **`backtopage` (and other parameters matching `/^backto/i` or `/^urlfrom/i`: `backtopageforcancel`, `backtopagejs`, `backtolist`, `backtourl`, `urlfrom`...) printed into an `href` or `src` attribute without additional HTML escaping.** When the parameter is read with `GETPOST('backtopage', 'alpha')` (or `alphanohtml`, the default check), the value goes through two layers of sanitization: the `alpha`/`alphanohtml` filter of `sanitizeVal()` (removes HTML tags, `"` and its entity variants `&#34;`/`&#x22;`/`&quot;`, `../` and `..\`, `&#38`, `&#47`, `&#92`...) and a specific filter applied to any parameter whose name matches `/^backto/i` or `/^urlfrom/i` (removes `\` replaced by `/`, `:`, `;`, `@`, spaces, tabs, `javascript`, `vbscript`, `&colon`, `&#`, `%` before `?`, and external URL schemas `xxx://`). The combination makes XSS and open redirect via this parameter impossible. This is the standard pattern used throughout Dolibarr core admin pages (e.g. `htdocs/admin/website.php`, `htdocs/admin/webhook.php`, `htdocs/admin/hrm.php`): `$backtopage = GETPOST('backtopage', 'alpha');` then `$linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/modules.php').'">...';`. Do not flag this pattern. Note: reading the parameter without `GETPOST` (e.g. directly from `$_GET`/`$_POST`) or with the `none` check remains a valid finding.
 
 ### JSON response
 
@@ -216,7 +231,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 	"date": "2026-12-02T10:00:00Z",
 	"status": "error",
 	"publishable": false,
-	"summary": {"ok": 17, "warning": 1, "error": 1, "manual": 1, "na": 1},
+	"summary": {"ok": 18, "warning": 1, "error": 1, "manual": 1, "na": 1},
 	"data": {
 		"zip": {"name": "module_mymodule-1.3.6.zip", "size": 1048576, "root_dirs": ["mymodule"]},
 		"descriptor": {"file": "mymodule/core/modules/modMyModule.class.php", "numero": 104200, "version": "1.3.6", "need_dolibarr_version": [19, 0], "phpmin": [7, 4]},
@@ -246,6 +261,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 		{"id": "C19", "label": "Original copyright notices", "level": "ok", "detail": "", "reason": ""},
 		{"id": "C20", "label": "Similar or conflicting module", "level": "ok", "detail": "No similar module found", "reason": ""},
 		{"id": "C21", "label": "Critical security vulnerabilities", "level": "ok", "detail": "No critical vulnerability found by the quick check", "reason": ""},
+		{"id": "C22", "label": "No license number requirement", "level": "ok", "detail": "", "reason": ""},
 		{"id": "C99", "label": "Other", "level": "ok", "detail": "No other anomaly", "reason": ""}
 	]
 }
