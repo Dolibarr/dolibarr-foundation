@@ -193,7 +193,7 @@ The current rules set no constraint on the size, the dimensions or the maximum n
 | # | Check | Criterion | Severity | Verif. | Source |
 |---|-------|-----------|----------|--------|--------|
 | C09 | Custom directory | The module works in `htdocs/custom/mymodule` (default) as well as in `htdocs/mymodule`. The loading of `main.inc.php` reuses the `$res` block of the examples of `htdocs/modulebuilder/`. Command line scripts may use `master.inc.php`. | Blocking | AI | Wiki §2 |
-| C10 | Inclusion of PHP files | Core files: `require_once DOL_DOCUMENT_ROOT.'/path'`. Files of the module: relative path or `__DIR__.'/../...'`. Files of another external module: `dol_include_once('/othermodule/...')`. | Warning | AI | Wiki §3 |
+| C10 | Inclusion of PHP files | Core files: `require_once DOL_DOCUMENT_ROOT.'/path'` or `include_once DOL_DOCUMENT_ROOT.'/path'`. Files of the module: relative path or `__DIR__.'/../...'` or `dol_include_once('/module/...')`. Files of another external module: `dol_include_once('/othermodule/...')`. | Warning | AI | Wiki §3 |
 | C11 | Links to core objects | Links to standard objects (invoice, order, bank account...) use the `getNomUrl()` method of the class of the object. | Warning | AI | Wiki §4 |
 | C12 | No writing in the program tree | No writing under `DOL_DOCUMENT_ROOT`, including temporary files. Write only into `documents` (`DOL_DATA_ROOT`). | Blocking | AI | Wiki §5 |
 | C13 | No core modification | The module does not modify or overwrite any file of the standard Dolibarr distribution. A need for a core change (hook, trigger, optional parameter...) must be proposed to the core team, preferably on the `develop` branch on GitHub. | Blocking | AI | Wiki §6 |
