@@ -115,6 +115,15 @@ $search_seller = trim(GETPOST('search_seller', 'alphanohtml'));
 $search_version = trim(GETPOST('search_version', 'alphanohtml'));
 $search_dolmin = trim(GETPOST('search_dolmin', 'alphanohtml'));
 $search_dolmax = trim(GETPOST('search_dolmax', 'alphanohtml'));
+$search_phpmin = trim(GETPOST('search_phpmin', 'alphanohtml'));
+$search_phpmax = trim(GETPOST('search_phpmax', 'alphanohtml'));
+$search_keywords = trim(GETPOST('search_keywords', 'alphanohtml'));
+$search_support = trim(GETPOST('search_support', 'alphanohtml'));
+$search_pricecomment = trim(GETPOST('search_pricecomment', 'alphanohtml'));
+$search_compprice = trim(GETPOST('search_compprice', 'alphanohtml'));
+$search_disclaimer = trim(GETPOST('search_disclaimer', 'alphanohtml'));
+$search_duplicateofcore = trim(GETPOST('search_duplicateofcore', 'alphanohtml'));
+$search_aidetail = trim(GETPOST('search_aidetail', 'alphanohtml'));
 $search_fork = GETPOST('search_fork', 'aZ09');
 $search_duplicate = GETPOST('search_duplicate', 'aZ09');
 $search_reason = trim(GETPOST('search_reason', 'alphanohtml'));
@@ -130,6 +139,19 @@ $efMax = marketplaceCol('dolmax');
 $efDup = marketplaceCol('duplicateof');
 $efFork = marketplaceCol('forkof');
 $efLaw = marketplaceCol('law');
+$efPhpMin = marketplaceCol('phpmin');
+$efPhpMax = marketplaceCol('phpmax');
+$efKeywords = marketplaceCol('keywords');
+$efSupport = marketplaceCol('support');
+$efDuration = marketplaceCol('duration');
+$efPriceComment = marketplaceCol('pricecomment');
+$efCompPrice = marketplaceCol('compprice');
+$efDisclaimer = marketplaceCol('disclaimer');
+$efDupCore = marketplaceCol('duplicateofcore');
+$efStopEarning = marketplaceCol('stopearning');
+$efCoreSource = marketplaceCol('coresource');
+$efAiScore = marketplaceCol('aiscore');
+$efAiDetail = marketplaceCol('aidetail');
 
 // Definition of array of fields for columns
 $arrayfields = array(
@@ -140,10 +162,23 @@ $arrayfields = array(
 	'version' => array('label' => 'ModuleVersion', 'checked' => 0, 'position' => 40),
 	'dolmin' => array('label' => 'DolibarrMin', 'checked' => 1, 'position' => 50),
 	'dolmax' => array('label' => 'DolibarrMax', 'checked' => 0, 'position' => 51),
+	'phpmin' => array('label' => 'PhpMin', 'checked' => 0, 'position' => 52),
+	'phpmax' => array('label' => 'PhpMax', 'checked' => 0, 'position' => 53),
+	'keywords' => array('label' => 'ModuleKeywords', 'checked' => 0, 'position' => 54),
+	'support' => array('label' => 'HowtoContactSupport', 'checked' => 0, 'position' => 55),
+	'duration' => array('label' => 'MarketplaceValidityDuration', 'checked' => 0, 'position' => 56),
+	'pricecomment' => array('label' => 'PriceComment', 'checked' => 0, 'position' => 57),
+	'compprice' => array('label' => 'ComplementaryPriceHT', 'checked' => 0, 'position' => 58),
+	'disclaimer' => array('label' => 'DisclaimerMessage', 'checked' => 0, 'position' => 59),
 	'fork' => array('label' => 'Fork', 'checked' => 1, 'position' => 60),
 	'duplicate' => array('label' => 'Duplicate', 'checked' => 1, 'position' => 61),
 	'reason' => array('label' => 'Reason', 'checked' => 1, 'position' => 62),
 	'law' => array('label' => 'LawViolation', 'checked' => 1, 'position' => 63),
+	'duplicateofcore' => array('label' => 'DuplicateOfCoreFeature', 'checked' => 0, 'position' => 64),
+	'stopearning' => array('label' => 'DateStopEarning', 'checked' => 0, 'position' => 65),
+	'coresource' => array('label' => 'WantToIncludeSourceInCore', 'checked' => 0, 'position' => 66),
+	'aiscore' => array('label' => 'AIControlScore', 'checked' => 0, 'position' => 67),
+	'aidetail' => array('label' => 'AIAnalysisDetail', 'checked' => 0, 'position' => 68),
 	'submitted' => array('label' => 'DateRequestToBeOnline', 'checked' => 1, 'position' => 70),
 	'age' => array('label' => 'Age', 'checked' => 1, 'position' => 80),
 	'tosell' => array('label' => 'OnSale', 'checked' => 0, 'position' => 90),
@@ -198,6 +233,15 @@ if (empty($reshook)) {
 		$search_version = '';
 		$search_dolmin = '';
 		$search_dolmax = '';
+		$search_phpmin = '';
+		$search_phpmax = '';
+		$search_keywords = '';
+		$search_support = '';
+		$search_pricecomment = '';
+		$search_compprice = '';
+		$search_disclaimer = '';
+		$search_duplicateofcore = '';
+		$search_aidetail = '';
 		$search_fork = '';
 		$search_duplicate = '';
 		$search_reason = '';
@@ -368,6 +412,33 @@ if ($search_dolmin !== '') {
 if ($search_dolmax !== '') {
 	$sqlWhereFilter .= natural_search(array($efMax), $search_dolmax);
 }
+if ($search_phpmin !== '') {
+	$sqlWhereFilter .= natural_search(array($efPhpMin), $search_phpmin);
+}
+if ($search_phpmax !== '') {
+	$sqlWhereFilter .= natural_search(array($efPhpMax), $search_phpmax);
+}
+if ($search_keywords !== '') {
+	$sqlWhereFilter .= natural_search(array($efKeywords), $search_keywords);
+}
+if ($search_support !== '') {
+	$sqlWhereFilter .= natural_search(array($efSupport), $search_support);
+}
+if ($search_pricecomment !== '') {
+	$sqlWhereFilter .= natural_search(array($efPriceComment), $search_pricecomment);
+}
+if ($search_compprice !== '') {
+	$sqlWhereFilter .= natural_search(array($efCompPrice), $search_compprice);
+}
+if ($search_disclaimer !== '') {
+	$sqlWhereFilter .= natural_search(array($efDisclaimer), $search_disclaimer);
+}
+if ($search_duplicateofcore !== '') {
+	$sqlWhereFilter .= natural_search(array($efDupCore), $search_duplicateofcore);
+}
+if ($search_aidetail !== '') {
+	$sqlWhereFilter .= natural_search(array($efAiDetail), $search_aidetail);
+}
 if ($search_fork === '1') {
 	$sqlWhereFilter .= " AND (".$efFork." IS NOT NULL AND ".$efFork." <> '')";
 } elseif ($search_fork === '0') {
@@ -399,10 +470,23 @@ $sortmap = array(
 	'version' => 'version',
 	'dolmin' => 'dolmin',
 	'dolmax' => 'dolmax',
+	'phpmin' => 'phpmin',
+	'phpmax' => 'phpmax',
+	'keywords' => 'keywords',
+	'support' => 'support',
+	'duration' => 'duration',
+	'pricecomment' => 'pricecomment',
+	'compprice' => 'compprice',
+	'disclaimer' => 'disclaimer',
 	'fork' => 'forkof',
 	'duplicate' => 'duplicateof',
 	'reason' => 'reason',
 	'law' => 'law',
+	'duplicateofcore' => 'duplicateofcore',
+	'stopearning' => 'stopearning',
+	'coresource' => 'coresource',
+	'aiscore' => 'aiscore',
+	'aidetail' => 'aidetail',
 	'submitted' => 'submitted',
 	'tosell' => 'p.tosell',
 );
@@ -428,8 +512,14 @@ if ($limit > 0 && $offset >= $nbtotalofrecords) {
 
 $sql = "SELECT p.rowid, p.ref, p.label, p.tosell, ".$efSub." as submitted,";
 $sql .= " ".$efMin." as dolmin, ".$efMax." as dolmax, ".marketplaceCol('version')." as version,";
+$sql .= " ".$efPhpMin." as phpmin, ".$efPhpMax." as phpmax,";
+$sql .= " ".$efKeywords." as keywords, ".$efSupport." as support,";
+$sql .= " ".$efDuration." as duration, ".$efPriceComment." as pricecomment,";
+$sql .= " ".$efCompPrice." as compprice, ".$efDisclaimer." as disclaimer,";
 $sql .= " ".$efFork." as forkof, ".$efDup." as duplicateof,";
 $sql .= " ".$efReason." as reason, ".$efLaw." as law,";
+$sql .= " ".$efDupCore." as duplicateofcore, ".$efStopEarning." as stopearning,";
+$sql .= " ".$efCoreSource." as coresource, ".$efAiScore." as aiscore, ".$efAiDetail." as aidetail,";
 $sql .= " (SELECT s.rowid FROM ".MAIN_DB_PREFIX."product_fournisseur_price as pfp INNER JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = pfp.fk_soc";
 $sql .= "  WHERE pfp.fk_product = p.rowid LIMIT 1) as seller_id,";
 $sql .= " (SELECT s.nom FROM ".MAIN_DB_PREFIX."product_fournisseur_price as pfp INNER JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = pfp.fk_soc";
@@ -684,6 +774,33 @@ if ($search_dolmin !== '') {
 if ($search_dolmax !== '') {
 	$param .= '&search_dolmax='.urlencode($search_dolmax);
 }
+if ($search_phpmin !== '') {
+	$param .= '&search_phpmin='.urlencode($search_phpmin);
+}
+if ($search_phpmax !== '') {
+	$param .= '&search_phpmax='.urlencode($search_phpmax);
+}
+if ($search_keywords !== '') {
+	$param .= '&search_keywords='.urlencode($search_keywords);
+}
+if ($search_support !== '') {
+	$param .= '&search_support='.urlencode($search_support);
+}
+if ($search_pricecomment !== '') {
+	$param .= '&search_pricecomment='.urlencode($search_pricecomment);
+}
+if ($search_compprice !== '') {
+	$param .= '&search_compprice='.urlencode($search_compprice);
+}
+if ($search_disclaimer !== '') {
+	$param .= '&search_disclaimer='.urlencode($search_disclaimer);
+}
+if ($search_duplicateofcore !== '') {
+	$param .= '&search_duplicateofcore='.urlencode($search_duplicateofcore);
+}
+if ($search_aidetail !== '') {
+	$param .= '&search_aidetail='.urlencode($search_aidetail);
+}
 if ($search_fork !== '') {
 	$param .= '&search_fork='.urlencode($search_fork);
 }
@@ -767,6 +884,30 @@ if (!empty($arrayfields['dolmin']['checked'])) {
 if (!empty($arrayfields['dolmax']['checked'])) {
 	print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_dolmax" value="'.dol_escape_htmltag($search_dolmax).'"></td>';
 }
+if (!empty($arrayfields['phpmin']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_phpmin" value="'.dol_escape_htmltag($search_phpmin).'"></td>';
+}
+if (!empty($arrayfields['phpmax']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_phpmax" value="'.dol_escape_htmltag($search_phpmax).'"></td>';
+}
+if (!empty($arrayfields['keywords']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_keywords" value="'.dol_escape_htmltag($search_keywords).'"></td>';
+}
+if (!empty($arrayfields['support']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_support" value="'.dol_escape_htmltag($search_support).'"></td>';
+}
+if (!empty($arrayfields['duration']['checked'])) {
+	print '<td class="liste_titre"></td>';
+}
+if (!empty($arrayfields['pricecomment']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_pricecomment" value="'.dol_escape_htmltag($search_pricecomment).'"></td>';
+}
+if (!empty($arrayfields['compprice']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_compprice" value="'.dol_escape_htmltag($search_compprice).'"></td>';
+}
+if (!empty($arrayfields['disclaimer']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_disclaimer" value="'.dol_escape_htmltag($search_disclaimer).'"></td>';
+}
 if (!empty($arrayfields['fork']['checked'])) {
 	print '<td class="liste_titre center">'.$form->selectarray('search_fork', array('1' => $langs->trans("Yes"), '0' => $langs->trans("No")), $search_fork, 1, 0, 0, '', 0, 0, 0, '', 'maxwidth100', 1).'</td>';
 }
@@ -778,6 +919,21 @@ if (!empty($arrayfields['reason']['checked'])) {
 }
 if (!empty($arrayfields['law']['checked'])) {
 	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_law" value="'.dol_escape_htmltag($search_law).'"></td>';
+}
+if (!empty($arrayfields['duplicateofcore']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_duplicateofcore" value="'.dol_escape_htmltag($search_duplicateofcore).'"></td>';
+}
+if (!empty($arrayfields['stopearning']['checked'])) {
+	print '<td class="liste_titre"></td>';
+}
+if (!empty($arrayfields['coresource']['checked'])) {
+	print '<td class="liste_titre"></td>';
+}
+if (!empty($arrayfields['aiscore']['checked'])) {
+	print '<td class="liste_titre"></td>';
+}
+if (!empty($arrayfields['aidetail']['checked'])) {
+	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_aidetail" value="'.dol_escape_htmltag($search_aidetail).'"></td>';
 }
 if (!empty($arrayfields['submitted']['checked'])) {
 	print '<td class="liste_titre nowrap">';
@@ -836,6 +992,38 @@ if (!empty($arrayfields['dolmax']['checked'])) {
 	print_liste_field_titre($arrayfields['dolmax']['label'], $_SERVER["PHP_SELF"], "dolmax", "", $param, "", $sortfield, $sortorder);
 	$totalarray['nbfield']++;
 }
+if (!empty($arrayfields['phpmin']['checked'])) {
+	print_liste_field_titre($arrayfields['phpmin']['label'], $_SERVER["PHP_SELF"], "phpmin", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['phpmax']['checked'])) {
+	print_liste_field_titre($arrayfields['phpmax']['label'], $_SERVER["PHP_SELF"], "phpmax", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['keywords']['checked'])) {
+	print_liste_field_titre($arrayfields['keywords']['label'], $_SERVER["PHP_SELF"], "keywords", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['support']['checked'])) {
+	print_liste_field_titre($arrayfields['support']['label'], $_SERVER["PHP_SELF"], "support", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['duration']['checked'])) {
+	print_liste_field_titre($arrayfields['duration']['label'], $_SERVER["PHP_SELF"], "duration", "", $param, "", $sortfield, $sortorder, 'center ');
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['pricecomment']['checked'])) {
+	print_liste_field_titre($arrayfields['pricecomment']['label'], $_SERVER["PHP_SELF"], "pricecomment", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['compprice']['checked'])) {
+	print_liste_field_titre($arrayfields['compprice']['label'], $_SERVER["PHP_SELF"], "compprice", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['disclaimer']['checked'])) {
+	print_liste_field_titre($arrayfields['disclaimer']['label'], $_SERVER["PHP_SELF"], "disclaimer", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
 if (!empty($arrayfields['fork']['checked'])) {
 	print_liste_field_titre($arrayfields['fork']['label'], $_SERVER["PHP_SELF"], "fork", "", $param, "", $sortfield, $sortorder, 'center ');
 	$totalarray['nbfield']++;
@@ -850,6 +1038,26 @@ if (!empty($arrayfields['reason']['checked'])) {
 }
 if (!empty($arrayfields['law']['checked'])) {
 	print_liste_field_titre($arrayfields['law']['label'], $_SERVER["PHP_SELF"], "law", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['duplicateofcore']['checked'])) {
+	print_liste_field_titre($arrayfields['duplicateofcore']['label'], $_SERVER["PHP_SELF"], "duplicateofcore", "", $param, "", $sortfield, $sortorder);
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['stopearning']['checked'])) {
+	print_liste_field_titre($arrayfields['stopearning']['label'], $_SERVER["PHP_SELF"], "stopearning", "", $param, "", $sortfield, $sortorder, 'center ');
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['coresource']['checked'])) {
+	print_liste_field_titre($arrayfields['coresource']['label'], $_SERVER["PHP_SELF"], "coresource", "", $param, "", $sortfield, $sortorder, 'center ');
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['aiscore']['checked'])) {
+	print_liste_field_titre($arrayfields['aiscore']['label'], $_SERVER["PHP_SELF"], "aiscore", "", $param, "", $sortfield, $sortorder, 'center ');
+	$totalarray['nbfield']++;
+}
+if (!empty($arrayfields['aidetail']['checked'])) {
+	print_liste_field_titre($arrayfields['aidetail']['label'], $_SERVER["PHP_SELF"], "aidetail", "", $param, "", $sortfield, $sortorder);
 	$totalarray['nbfield']++;
 }
 if (!empty($arrayfields['submitted']['checked'])) {
@@ -913,6 +1121,30 @@ foreach ($list as $o) {
 	if (!empty($arrayfields['dolmax']['checked'])) {
 		print '<td>'.dol_escape_htmltag($o->dolmax).'</td>';
 	}
+	if (!empty($arrayfields['phpmin']['checked'])) {
+		print '<td>'.dol_escape_htmltag($o->phpmin).'</td>';
+	}
+	if (!empty($arrayfields['phpmax']['checked'])) {
+		print '<td>'.dol_escape_htmltag($o->phpmax).'</td>';
+	}
+	if (!empty($arrayfields['keywords']['checked'])) {
+		print '<td class="tdoverflowmax150" title="'.dolPrintHTMLForAttribute($o->keywords).'">'.dol_escape_htmltag($o->keywords).'</td>';
+	}
+	if (!empty($arrayfields['support']['checked'])) {
+		print '<td class="tdoverflowmax150" title="'.dolPrintHTMLForAttribute($o->support).'">'.dol_escape_htmltag($o->support).'</td>';
+	}
+	if (!empty($arrayfields['duration']['checked'])) {
+		print '<td class="center">'.($o->duration !== null && $o->duration !== '' ? ((int) $o->duration === 0 ? $langs->trans("lifeTimeAccess") : ((int) $o->duration).' '.$langs->trans("days")) : '&nbsp;').'</td>';
+	}
+	if (!empty($arrayfields['pricecomment']['checked'])) {
+		print '<td class="tdoverflowmax150" title="'.dolPrintHTMLForAttribute($o->pricecomment).'">'.dol_escape_htmltag($o->pricecomment).'</td>';
+	}
+	if (!empty($arrayfields['compprice']['checked'])) {
+		print '<td class="tdoverflowmax150" title="'.dolPrintHTMLForAttribute($o->compprice).'">'.dol_escape_htmltag($o->compprice).'</td>';
+	}
+	if (!empty($arrayfields['disclaimer']['checked'])) {
+		print '<td class="tdoverflowmax200" title="'.dolPrintHTMLForAttribute($o->disclaimer).'">'.dol_escape_htmltag($o->disclaimer).'</td>';
+	}
 	if (!empty($arrayfields['fork']['checked'])) {
 		print '<td class="center">'.($o->forkof ? $langs->trans("Yes") : '&nbsp;').'</td>';
 	}
@@ -924,6 +1156,22 @@ foreach ($list as $o) {
 	}
 	if (!empty($arrayfields['law']['checked'])) {
 		print '<td class="tdoverflowmax100" title="'.dolPrintHTMLForAttribute($o->law).'">'.dol_escape_htmltag($o->law).'</td>';
+	}
+	if (!empty($arrayfields['duplicateofcore']['checked'])) {
+		print '<td class="tdoverflowmax100" title="'.dolPrintHTMLForAttribute($o->duplicateofcore).'">'.dol_escape_htmltag($o->duplicateofcore).'</td>';
+	}
+	if (!empty($arrayfields['stopearning']['checked'])) {
+		$stopearning = $db->jdate($o->stopearning);
+		print '<td class="center">'.($stopearning ? dol_print_date($stopearning, 'day') : '&nbsp;').'</td>';
+	}
+	if (!empty($arrayfields['coresource']['checked'])) {
+		print '<td class="center">'.yn($o->coresource).'</td>';
+	}
+	if (!empty($arrayfields['aiscore']['checked'])) {
+		print '<td class="center">'.($o->aiscore !== null && $o->aiscore !== '' ? price($o->aiscore, 0, $langs, 0, 0, 0) : '&nbsp;').'</td>';
+	}
+	if (!empty($arrayfields['aidetail']['checked'])) {
+		print '<td class="tdoverflowmax200" title="'.dolPrintHTMLForAttribute($o->aidetail).'">'.dol_trunc(dol_escape_htmltag($o->aidetail), 120).'</td>';
 	}
 	if (!empty($arrayfields['submitted']['checked'])) {
 		print '<td>'.dol_print_date($sub, 'dayhour').'</td>';
