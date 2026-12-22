@@ -224,4 +224,51 @@ class MarketplaceAiAnalysisTest extends TestCase
 		$this->assertSame(0, MarketplaceAiAnalysis::getFilePriority('mymodule/js/lib.min.js'));
 		$this->assertSame(0, MarketplaceAiAnalysis::getFilePriority('mymodule/img/logo.png'));
 	}
+
+	/**
+	 * Test the HTML formatting of a check line of the report: rule code in bold and dynamic values escaped
+	 *
+	 * @return	void
+	 */
+	public function testFormatCheckHtml()
+	{
+		if (!function_exists('dol_escape_htmltag')) {
+			$this->markTestSkipped('The Dolibarr functions.lib.php is required to test the HTML report format');
+		}
+
+		$analysis = new MarketplaceAiAnalysis(null);
+		$method = new ReflectionMethod('MarketplaceAiAnalysis', 'formatCheck');
+		if (PHP_VERSION_ID < 80100) {
+			$method->setAccessible(true); // No effect since PHP 8.1 (and deprecated since PHP 8.5)
+		}
+
+		$check = array(
+			'id' => 'C12',
+			'label' => 'Label with <b>html</b>',
+			'level' => 'error',
+			'detail' => 'Detail <script>alert(1)</script>',
+			'reason' => 'Reason with <tags>',
+			'evidence' => array(
+				array('file' => 'mymodule/file.php', 'line' => 42, 'excerpt' => 'echo "<script>";'),
+			),
+		);
+		$html = $method->invoke($analysis, $check, 0);
+
+		// The rule code (a letter followed by digits) is shown in bold
+		$this->assertStringContainsString('- <b>C12</b> ', $html);
+		// The dynamic values (label, detail, reason, evidence) are escaped: no raw tag can come from the AI or the seller
+		$this->assertStringContainsString('Label with &lt;b&gt;html&lt;/b&gt;', $html);
+		$this->assertStringContainsString('&lt;script&gt;', $html);
+		$this->assertStringNotContainsString('<script>', $html);
+		$this->assertStringNotContainsString('<tags>', $html);
+		// The evidence is on a new line, indented
+		$this->assertStringContainsString('<br>', $html);
+		$this->assertStringContainsString('&nbsp;&nbsp;&nbsp;&nbsp;mymodule/file.php:42', $html);
+
+		// A value that is not a rule code (no digit) is not shown in bold
+		$check['id'] = 'UNKNOWN';
+		$html = $method->invoke($analysis, $check, 0);
+		$this->assertStringContainsString('- UNKNOWN ', $html);
+		$this->assertStringNotContainsString('<b>UNKNOWN</b>', $html);
+	}
 }

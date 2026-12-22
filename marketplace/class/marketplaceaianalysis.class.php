@@ -406,16 +406,15 @@ class MarketplaceAiAnalysis
 	 *
 	 * @param	Product		$product	Module (service) loaded with fetch()
 	 * @param	float|null	$score		Score to store, or null to keep the current score (analysis not done)
-	 * @param	string		$detail		Text to store into the detail of the analysis
+	 * @param	string		$detail		HTML to store into the detail of the analysis (dynamic values already escaped)
 	 * @return	int						>0 if OK, <0 if KO
 	 */
 	public function saveResult($product, $score, $detail)
 	{
 		global $user;
 
-		// The detail contains excerpts of the module (provided by the seller) or answers of the AI service. A text extrafield
-		// that looks like HTML is output without escaping, so the tag chars are replaced by look-alike chars to never store HTML.
-		$detail = strtr($detail, array('<' => "\u{2039}", '>' => "\u{203A}"));
+		// The detail is HTML built by buildDetailText() with all its dynamic values already escaped (excerpts of the module
+		// provided by the seller, answers of the AI service), so it is stored as HTML and output sanitized by dolPrintHTML().
 		$product->array_options['options_marketplace_ai_analysis_detail'] = dol_trunc($detail, self::MAX_DETAIL_SIZE, 'right', 'UTF-8', 1);
 		$result = $product->updateExtraField('marketplace_ai_analysis_detail', null, $user);
 		if ($result >= 0 && !is_null($score)) {
@@ -913,7 +912,7 @@ class MarketplaceAiAnalysis
 	}
 
 	/**
-	 * Build the text stored into the extrafield marketplace_ai_analysis_detail.
+	 * Build the HTML report stored into the extrafield marketplace_ai_analysis_detail.
 	 *
 	 * @param	Product								$product	Module (service)
 	 * @param	array<string,mixed>					$zip		Zip file of the module (entry of dol_dir_list())
@@ -922,17 +921,22 @@ class MarketplaceAiAnalysis
 	 * @param	array{score:float,blocking:string[],warning:string[],manual:string[],points:array<string,int>}	$scoredata	Result of computeScore()
 	 * @param	string								$synthesis	Synthesis written by the AI
 	 * @param	string								$ailabel	Label of the AI service and model
-	 * @return	string											Text of the detail of the analysis
+	 * @return	string											HTML of the detail of the analysis
 	 */
 	private function buildDetailText($product, $zip, $rules, $checks, $scoredata, $synthesis, $ailabel)
 	{
 		global $langs;
 
-		$text = $langs->transnoentitiesnoconv('AIAnalysisDoneOn', dol_print_date(dol_now(), 'dayhour', 'gmt').' UTC', $ailabel, $zip['name'], marketplaceExtra($product, 'version'))."\n";
-		$text .= $langs->transnoentitiesnoconv('AIAnalysisScore', price(price2num($scoredata['score'], 2), 0, $langs, 0, 0, -2), count($scoredata['blocking']), count($scoredata['warning']), count($scoredata['manual']))."\n";
+		// The report is HTML: titles are shown in bold and blue, and rule codes in bold (see formatCheck()).
+		// Every dynamic value (answers of the AI, excerpts of the module provided by the seller, file names) is escaped with
+		// escapeReportValue(), so the stored HTML is safe to output, and it is sanitized again with dolPrintHTML() when displayed.
+		$titlestyle = 'style="color:#0000CC;font-weight:bold;"';
+		$text = '<span '.$titlestyle.'>'.$this->escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisDoneOn', dol_print_date(dol_now(), 'dayhour', 'gmt').' UTC', $ailabel, $zip['name'], marketplaceExtra($product, 'version'))).'</span><br>'."\n";
+		$text .= '<span '.$titlestyle.'>'.$this->escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisScore', price(price2num($scoredata['score'], 2), 0, $langs, 0, 0, -2), count($scoredata['blocking']), count($scoredata['warning']), count($scoredata['manual']))).'</span><br>'."\n";
 
 		if ($synthesis !== '') {
-			$text .= "\n".$langs->transnoentitiesnoconv('AIAnalysisSynthesis').":\n".dol_trunc(trim($synthesis), 3000, 'right', 'UTF-8', 1)."\n";
+			$text .= '<br>'."\n".'<span '.$titlestyle.'>'.$this->escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisSynthesis')).':</span><br>'."\n";
+			$text .= dol_nl2br($this->escapeReportValue(dol_trunc(trim($synthesis), 3000, 'right', 'UTF-8', 1)), 1).'<br>'."\n";
 		}
 
 		$sections = array(
@@ -944,9 +948,9 @@ class MarketplaceAiAnalysis
 			if (empty($scoredata[$key])) {
 				continue;
 			}
-			$text .= "\n".$langs->transnoentitiesnoconv($title).":\n";
+			$text .= '<br>'."\n".'<span '.$titlestyle.'>'.$this->escapeReportValue($langs->transnoentitiesnoconv($title)).':</span><br>'."\n";
 			foreach ($scoredata[$key] as $id) {
-				$text .= $this->formatCheck($checks[$id], isset($scoredata['points'][$id]) ? $scoredata['points'][$id] : 0)."\n";
+				$text .= $this->formatCheck($checks[$id], isset($scoredata['points'][$id]) ? $scoredata['points'][$id] : 0).'<br>'."\n";
 			}
 		}
 
@@ -954,11 +958,24 @@ class MarketplaceAiAnalysis
 	}
 
 	/**
-	 * Format a check on one line (with its evidences) for the text of the detail of the analysis.
+	 * Escape a dynamic value to include it into the HTML report of the analysis.
+	 * Tags are escaped (shown as text) and newlines are preserved, so the value can be converted with dol_nl2br() if needed.
+	 *
+	 * @param	mixed	$value	Value to escape (answer of the AI, excerpt of the module, file name, ...)
+	 * @return	string			Escaped value
+	 */
+	private function escapeReportValue($value)
+	{
+		// keepb=1 to escape the b tags instead of removing them, keepn=1 to preserve newlines (the default params are for HTML attributes)
+		return dol_escape_htmltag((string) $value, 1, 1);
+	}
+
+	/**
+	 * Format a check on one line (with its evidences) for the HTML report of the analysis.
 	 *
 	 * @param	array<string,mixed>		$check		Check (see normalizeChecks())
 	 * @param	int						$points		Points removed from the score by this rule (0 = none)
-	 * @return	string								Formatted check
+	 * @return	string								HTML formatted check
 	 */
 	private function formatCheck($check, $points = 0)
 	{
@@ -966,15 +983,17 @@ class MarketplaceAiAnalysis
 
 		// For a rule with points by anomaly, all the anomalies are shown with their points, so the total can be checked
 		$byanomaly = self::hasPenaltyByAnomaly($check['id']);
-		$s = '- '.$check['id'].' '.$check['label'];
+		// The rule code (a letter followed by digits, eg C12, W03 or F99) is shown in bold. All dynamic values are escaped.
+		$rulecode = (string) $check['id'];
+		$s = '- '.(preg_match('/^[A-Za-z][0-9]+$/', $rulecode) ? '<b>'.$this->escapeReportValue($rulecode).'</b>' : $this->escapeReportValue($rulecode)).' '.$this->escapeReportValue($check['label']);
 		if ($points > 0) {
-			$s .= ' ['.$langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $points).']';
+			$s .= ' ['.$this->escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $points)).']';
 		}
 		if ($check['detail'] !== '') {
-			$s .= ' ('.$check['detail'].')';
+			$s .= ' ('.$this->escapeReportValue($check['detail']).')';
 		}
 		if ($check['reason'] !== '') {
-			$s .= ': '.$check['reason'];
+			$s .= ': '.$this->escapeReportValue($check['reason']);
 		}
 		$i = 0;
 		foreach ($check['evidence'] as $ev) {
@@ -988,10 +1007,10 @@ class MarketplaceAiAnalysis
 				$where = (string) $ev['field'].((!empty($ev['lang']) && is_scalar($ev['lang'])) ? ' ('.$ev['lang'].')' : '');
 			}
 			$excerpt = (!empty($ev['excerpt']) && is_scalar($ev['excerpt'])) ? dol_trunc((string) $ev['excerpt'], 200) : '';
-			$s .= "\n    ".$where.($where !== '' && $excerpt !== '' ? ': ' : '').$excerpt;
+			$s .= '<br>'."\n".'&nbsp;&nbsp;&nbsp;&nbsp;'.$this->escapeReportValue($where).($where !== '' && $excerpt !== '' ? ': ' : '').dol_nl2br($this->escapeReportValue($excerpt), 1);
 			$evpoints = ($byanomaly ? self::getAnomalyPenalty($ev, $check['level']) : 0);
 			if ($evpoints > 0) {
-				$s .= ' ['.$langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $evpoints).']';
+				$s .= ' ['.$this->escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $evpoints)).']';
 			}
 		}
 		return $s;

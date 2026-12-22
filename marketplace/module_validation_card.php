@@ -603,9 +603,9 @@ $(document).ready(function() {
 	}
 
 	// Popup with the detail of the AI analysis, opened by the link at the right of the AI control score.
-	// The detail may contain excerpts of code with tags, so it is escaped instead of being stripped by dolPrintText().
+	// The detail is HTML (titles in bold and blue, rule codes in bold) with dynamic values escaped at generation, sanitized again by dolPrintHTML().
 	if ($showAiDetail) {
-		print '<div id="mkt-aidetail" style="display:none;white-space:pre-wrap">'.dol_escape_htmltag($aiDetail, 0, 1).'</div>';
+		print '<div id="mkt-aidetail" style="display:none">'.dolPrintHTML($aiDetail).'</div>';
 		print '<script nonce="'.getNonce().'">
 $(document).ready(function() {
 	$("#mkt-aidetail-link").on("click", function(e) {
