@@ -25,7 +25,20 @@ if (!defined('NOREQUIREHTML')) {
 define('EVEN_IF_ONLY_LOGIN_ALLOWED', 1);
 
 // Load Dolibarr from the custom module directory, a standard module directory or the current working directory.
-$scriptDir = dirname(isset($_SERVER['SCRIPT_FILENAME']) ? $_SERVER['SCRIPT_FILENAME'] : __FILE__);
+// Resolve relative calls against the logical working directory to preserve symlinked module paths.
+$scriptFilename = !empty($_SERVER['SCRIPT_FILENAME']) ? (string) $_SERVER['SCRIPT_FILENAME'] : __FILE__;
+$scriptFilename = str_replace('\\', '/', $scriptFilename);
+$scriptDir = dirname($scriptFilename);
+if (strpos($scriptFilename, '/') !== 0 && !preg_match('/^[a-zA-Z]:\//', $scriptFilename)) {
+	$workingDir = str_replace('\\', '/', (string) getcwd());
+	$logicalWorkingDir = isset($_SERVER['PWD']) ? str_replace('\\', '/', (string) $_SERVER['PWD']) : '';
+	$workingDirRealpath = realpath($workingDir);
+	$logicalWorkingDirRealpath = $logicalWorkingDir !== '' ? realpath($logicalWorkingDir) : false;
+	if ($logicalWorkingDirRealpath !== false && $logicalWorkingDirRealpath === $workingDirRealpath) {
+		$workingDir = $logicalWorkingDir;
+	}
+	$scriptDir = $scriptDir === '.' ? $workingDir : $workingDir.'/'.$scriptDir;
+}
 $masterLoaded = false;
 $masterCandidates = array();
 foreach (array(3, 2, 4) as $level) {
