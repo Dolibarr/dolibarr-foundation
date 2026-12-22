@@ -236,7 +236,6 @@ class MarketplaceAiAnalysisTest extends TestCase
 			$this->markTestSkipped('The Dolibarr functions.lib.php is required to test the HTML report format');
 		}
 
-		$analysis = new MarketplaceAiAnalysis(null);
 		$method = new ReflectionMethod('MarketplaceAiAnalysis', 'formatCheck');
 		if (PHP_VERSION_ID < 80100) {
 			$method->setAccessible(true); // No effect since PHP 8.1 (and deprecated since PHP 8.5)
@@ -252,7 +251,7 @@ class MarketplaceAiAnalysisTest extends TestCase
 				array('file' => 'mymodule/file.php', 'line' => 42, 'excerpt' => 'echo "<script>";'),
 			),
 		);
-		$html = $method->invoke($analysis, $check, 0);
+		$html = $method->invoke(null, $check, 0); // formatCheck() is static
 
 		// The rule code (a letter followed by digits) is shown in bold
 		$this->assertStringContainsString('- <b>C12</b> ', $html);
@@ -267,8 +266,134 @@ class MarketplaceAiAnalysisTest extends TestCase
 
 		// A value that is not a rule code (no digit) is not shown in bold
 		$check['id'] = 'UNKNOWN';
-		$html = $method->invoke($analysis, $check, 0);
+		$html = $method->invoke(null, $check, 0);
 		$this->assertStringContainsString('- UNKNOWN ', $html);
 		$this->assertStringNotContainsString('<b>UNKNOWN</b>', $html);
+	}
+
+	/**
+	 * Test the structure of the report array built for the JSON storage
+	 *
+	 * @return	void
+	 */
+	public function testBuildReportArray()
+	{
+		if (!function_exists('dol_now') || !function_exists('dol_trunc')) {
+			$this->markTestSkipped('The Dolibarr functions.lib.php is required to test the report array');
+		}
+		if (!function_exists('marketplaceExtra')) {
+			if (!defined('DOL_DOCUMENT_ROOT')) {
+				$this->markTestSkipped('DOL_DOCUMENT_ROOT is required to load the marketplace lib');
+			}
+			require_once __DIR__.'/../../lib/marketplace.lib.php';
+		}
+
+		$method = new ReflectionMethod('MarketplaceAiAnalysis', 'buildReportArray');
+		if (PHP_VERSION_ID < 80100) {
+			$method->setAccessible(true);
+		}
+
+		$product = new stdClass();
+		$product->id = 7;
+		$product->ref = 'MYMOD';
+		$product->array_options = array('options_marketplace_module_version' => '1.0.0');
+		$zip = array('name' => 'module_mymod-1.0.0.zip', 'size' => 12345);
+		$longexcerpt = str_repeat('a', 300);
+		$checks = array(
+			'C11' => array('id' => 'C11', 'label' => 'Links to core objects', 'level' => 'warning', 'detail' => 'A detail', 'reason' => 'A reason', 'evidence' => array(array('file' => 'mymod/report.php', 'line' => 185, 'excerpt' => $longexcerpt))),
+			'C12' => array('id' => 'C12', 'label' => 'No writing in program tree', 'level' => 'error', 'detail' => '', 'reason' => 'Fix it', 'evidence' => array()),
+			'I02' => array('id' => 'I02', 'label' => 'Screenshot', 'level' => 'manual', 'detail' => '', 'reason' => '', 'evidence' => array()),
+			'F01' => array('id' => 'F01', 'label' => 'Description filled in', 'level' => 'ok', 'detail' => '', 'reason' => '', 'evidence' => array()),
+			'C05' => array('id' => 'C05', 'label' => 'Metapackage', 'level' => 'na', 'detail' => '', 'reason' => '', 'evidence' => array()),
+		);
+		$scoredata = array('score' => 45.0, 'blocking' => array('C12'), 'warning' => array('C11'), 'manual' => array('I02'), 'points' => array('C11' => 5));
+
+		$report = $method->invoke(null, $product, $zip, $checks, $scoredata, 'A synthesis', 'Mistral AI - model x');
+
+		$this->assertSame(array('id' => 7, 'ref' => 'MYMOD', 'version' => '1.0.0'), $report['module']);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $report['date']);
+		$this->assertSame('Mistral AI - model x', $report['ai']);
+		$this->assertSame(array('name' => 'module_mymod-1.0.0.zip', 'size' => 12345), $report['zip']);
+		$this->assertSame(45.0, $report['score']);
+		$this->assertFalse($report['publishable']); // One check with level error
+		$this->assertSame('error', $report['status']);
+		$this->assertSame(array('ok' => 1, 'warning' => 1, 'error' => 1, 'manual' => 1, 'na' => 1), $report['summary']);
+		$this->assertSame('A synthesis', $report['synthesis']);
+		$this->assertSame(array('C12'), $report['blocking']);
+		$this->assertSame(array('C11'), $report['warning']);
+		$this->assertSame(array('I02'), $report['manual']);
+		$this->assertCount(5, $report['checks']);
+		$this->assertSame('C11', $report['checks'][0]['id']);
+		$this->assertSame(5, $report['checks'][0]['points']);
+		$this->assertSame(0, $report['checks'][1]['points']);
+		// The excerpt is truncated like in the human-readable report
+		$this->assertLessThanOrEqual(201, dol_strlen($report['checks'][0]['evidence'][0]['excerpt']));
+		$this->assertSame(185, $report['checks'][0]['evidence'][0]['line']);
+
+		// Without any check with level error, the module is publishable and the status is warning if a warning or manual check exists
+		$checks['C12']['level'] = 'ok';
+		$scoredata['blocking'] = array();
+		$report = $method->invoke(null, $product, $zip, $checks, $scoredata, '', 'Mistral AI - model x');
+		$this->assertTrue($report['publishable']);
+		$this->assertSame('warning', $report['status']);
+	}
+
+	/**
+	 * Test the JSON encoding of the report: valid JSON, no real tag char stored, size limit kept
+	 *
+	 * @return	void
+	 */
+	public function testEncodeReport()
+	{
+		if (!function_exists('dol_now') || !function_exists('dol_trunc')) {
+			$this->markTestSkipped('The Dolibarr functions.lib.php is required to test the report encoding');
+		}
+
+		$method = new ReflectionMethod('MarketplaceAiAnalysis', 'encodeReport');
+		if (PHP_VERSION_ID < 80100) {
+			$method->setAccessible(true);
+		}
+
+		$report = array(
+			'module' => array('id' => 7, 'ref' => 'MYMOD', 'version' => '1.0.0'),
+			'date' => '2026-12-22T12:47:00Z',
+			'status' => 'warning',
+			'ai' => 'Mistral AI - model x',
+			'zip' => array('name' => 'module_mymod-1.0.0.zip', 'size' => 12345),
+			'score' => 93.0,
+			'publishable' => true,
+			'summary' => array('ok' => 1, 'warning' => 1, 'error' => 0, 'manual' => 0, 'na' => 0),
+			'synthesis' => 'A synthesis with <script>alert(1)</script> and accents éàü',
+			'blocking' => array(),
+			'warning' => array('C11'),
+			'manual' => array(),
+			'checks' => array(
+				array('id' => 'C11', 'label' => 'Links', 'level' => 'warning', 'points' => 5, 'detail' => 'd', 'reason' => 'r', 'evidence' => array(array('file' => 'a.php', 'line' => 1, 'excerpt' => 'echo "<b>"; & co'))),
+			),
+		);
+		$json = $method->invoke(null, $report);
+
+		// The stored string contains no real tag char (JSON_HEX_TAG|JSON_HEX_AMP), so it can never be output as raw HTML
+		$this->assertIsString($json);
+		$this->assertStringNotContainsString('<', $json);
+		$this->assertStringNotContainsString('>', $json);
+		$this->assertStringNotContainsString('&', $json);
+		// ... and json_decode() restores the values intact
+		$decoded = json_decode($json, true);
+		$this->assertIsArray($decoded);
+		$this->assertSame($report['synthesis'], $decoded['synthesis']);
+		$this->assertSame($report['checks'][0]['evidence'][0]['excerpt'], $decoded['checks'][0]['evidence'][0]['excerpt']);
+		$this->assertSame(93.0, $decoded['score']);
+
+		// A too long report is shrunk to fit the size limit, keeping a valid JSON
+		$bigreport = $report;
+		$bigreport['synthesis'] = str_repeat('b', 2000000); // Above MAX_DETAIL_SIZE (1 MB) to exercise the shrink loop
+		for ($i = 0; $i < 50; $i++) {
+			$bigreport['checks'][] = array('id' => 'C'.$i, 'label' => 'L', 'level' => 'warning', 'points' => 5, 'detail' => str_repeat('d', 500), 'reason' => str_repeat('r', 500), 'evidence' => array(array('file' => 'f.php', 'excerpt' => str_repeat('e', 200))));
+		}
+		$json = $method->invoke(null, $bigreport);
+		$this->assertIsString($json);
+		$this->assertLessThanOrEqual(MarketplaceAiAnalysis::MAX_DETAIL_SIZE, strlen($json));
+		$this->assertIsArray(json_decode($json, true)); // The shrunk JSON is still valid
 	}
 }

@@ -37,13 +37,21 @@ JSON response format of an automated check (one response per section, see the ex
 - `checks`: one entry per ID of the tables below, all the rules of the section must be present. Each entry contains `id`, `label` (English), `level` (`ok`, `warning`, `error`, `manual` = the tool cannot conclude and a human review is required, `na` = not applicable), `detail` (short info), `reason` (English text proposed to the seller, empty if `ok` or `na`) and `evidence` (optional: field, file, line or excerpt that justifies the result).
 - Any anomaly noticed that is not covered by a rule of the section must be reported into the dedicated rule *Other* of the section (`F99`, `I99` or `C99`), with one `evidence` item per anomaly. Its `level` is the most severe level of these anomalies (`ok` if no anomaly was found).
 
-Markdown report format of the AI analysis (human-readable report associated to the JSON responses, stored in the field *AI analysis detail* of the module):
-- The report must be written in Markdown (`.md` format).
-- It must contain the following section titles, each rendered in **bold and blue** (Markdown with HTML: `<span style="color: blue;">**Title**</span>`):
-  - **Synthesis**: global result of the control (score, publishable or not, main findings).
-  - **Failed blocking rules**: list of the blocking rules not respected. For each rule: its ID, label, reason and evidence.
-  - **Failed warning rules**: list of the warning rules not respected, same format as above.
-- The code of each rule (a letter followed by digits, e.g. `F01`, `F99`, `I05`, `C21`, `C99`) must also be rendered in **bold** wherever it is mentioned in the report (e.g. `**F01**`, `**C21**`).
+Report format of the AI analysis (stored as structured JSON into the field *AI analysis detail* of the module, rendered in HTML into the *See detail* popup of the validation card):
+- The report is stored as a **structured JSON** into the extrafield `marketplace_ai_analysis_detail` (column widened to MEDIUMTEXT at module activation, see `sql/maintenance.md`). It is built by `buildReportArray()` and encoded by `encodeReport()` of `marketplace/class/marketplaceaianalysis.class.php`. The JSON is encoded with `JSON_HEX_TAG|JSON_HEX_AMP` so the stored string contains no real tag char (safe for any output); `json_decode()` restores the values intact.
+- Structure of the JSON report:
+  - `module`: `id`, `ref` and `version` of the checked module. `date`: date of the analysis (ISO 8601, UTC). `ai`: label of the AI service and model. `zip`: `name` and `size` of the analyzed zip file.
+  - `score`: the score (0 to 100, float). `publishable`: `false` if at least one check is `error`. `status`: `error` if at least one check is `error`, `warning` if at least one check is `warning` or `manual`, otherwise `ok`.
+  - `summary`: number of checks per level (`ok`, `warning`, `error`, `manual`, `na`).
+  - `synthesis`: synthesis written by the AI.
+  - `blocking`, `warning`, `manual`: IDs of the rules of each section of the report (failed blocking rules, failed warning rules, rules not concluded by the AI).
+  - `checks`: one entry per rule, with `id`, `label`, `level`, `points` (points removed from the score), `detail`, `reason` and `evidence` (list of items with `file`, `line`, `field`, `lang`, `excerpt`, `level`, `penalty`).
+  - A failed analysis (no zip file, AI error) is stored as a record with `module`, `date`, `status` = `error` and an `error` message (see `saveErrorResult()`).
+- The human-readable report is rendered in HTML from this JSON by `renderReportHtml()` and shown into the *See detail* popup of `module_validation_card.php`:
+  - A header line (date, AI service and model, zip file name, module version) and a *Score* line (score, number of failed blocking rules, failed warning rules and rules not concluded).
+  - The section titles **Synthesis**, **Failed blocking rules**, **Failed warning rules** and **Rules not concluded by the AI (to check manually)**, each rendered in **bold and blue** (`<span style="color:#0000CC;font-weight:bold;">`).
+  - For each rule of a section: its code rendered in **bold** (`<b>C11</b>`) when it is a letter followed by digits (e.g. `F01`, `F99`, `I05`, `C21`, `C99`), then its label, the points removed, the detail, the reason, and the evidence (file:line and excerpt, indented).
+- If the JSON exceeds the size limit (`MAX_DETAIL_SIZE`, 1 MB), the synthesis is shortened first, then the evidence items are removed one by one, then the detail and reason fields are shortened, keeping a valid JSON.
 
 
 ## 1. Module page content

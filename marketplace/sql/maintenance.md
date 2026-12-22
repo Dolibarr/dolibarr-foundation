@@ -12,3 +12,7 @@ update ll_societe_account set fk_soc = Y where fk_soc = X and site = 'dolibarr_w
 # Pour corriger une version min
 UPDATE llx_product_extrafields SET marketplace_max_version = 'V23' WHERE marketplace_min_version = 'V23';
 
+
+# Pour elargir la colonne du detail de l'analyse IA (rapport JSON) au-dela des 64 Ko d'un TEXT.
+# Fait automatiquement a l'activation/reactivation du module ; a executer a la main sinon :
+ALTER TABLE llx_product_extrafields MODIFY COLUMN marketplace_ai_analysis_detail MEDIUMTEXT NULL;

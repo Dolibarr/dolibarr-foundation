@@ -1171,8 +1171,21 @@ foreach ($list as $o) {
 		print '<td class="center">'.($o->aiscore !== null && $o->aiscore !== '' ? price($o->aiscore, 0, $langs, 0, 0, 0) : '&nbsp;').'</td>';
 	}
 	if (!empty($arrayfields['aidetail']['checked'])) {
-		// The AI detail is stored as HTML, so the list shows a plain text version of it
-		$aidetailtext = dol_string_nohtmltag($o->aidetail, 1);
+		// The AI detail is stored as JSON: show a short text summary (error message, or score and synthesis).
+		// Legacy records (HTML or plain text) are shown as plain text.
+		$report = json_decode((string) $o->aidetail, true);
+		if (is_array($report) && (isset($report['score']) || isset($report['error']))) {
+			if (isset($report['error'])) {
+				$aidetailtext = (string) $report['error'];
+			} else {
+				$aidetailtext = 'Score: '.((isset($report['score']) && is_numeric($report['score'])) ? (float) $report['score'] : 0).'/100';
+				if (!empty($report['synthesis']) && is_scalar($report['synthesis'])) {
+					$aidetailtext .= ' - '.dol_substr((string) $report['synthesis'], 0, 200);
+				}
+			}
+		} else {
+			$aidetailtext = dol_string_nohtmltag((string) $o->aidetail, 1);
+		}
 		print '<td class="tdoverflowmax200" title="'.dolPrintHTMLForAttribute($aidetailtext).'">'.dol_trunc(dol_escape_htmltag($aidetailtext), 120).'</td>';
 	}
 	if (!empty($arrayfields['submitted']['checked'])) {

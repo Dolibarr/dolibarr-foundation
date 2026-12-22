@@ -563,6 +563,19 @@ class modMarketplace extends DolibarrModules
 		$result24=$extrafields->addExtraField('marketplace_duplicate_of_core', "DuplicateOfCoreFeature", 'varchar', 110153, '255', 'product', 0, 0, '', '', 1, '', 1, 'WhenModuleDuplicatesACoreFeature', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")', 0, 0, array('csslist'=>'tdoverflowmax100'));
 		$result25=$extrafields->addExtraField('marketplace_module_id',          "ModuleId", 'int', 110015, 6, 'product', 0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 
+		// Widen the column of the AI analysis detail: the JSON report can exceed the 64 KB of a TEXT column.
+		// Idempotent migration, run at each module (re)activation: alter only if the column is still a TEXT.
+		$sqlcol = "SELECT DATA_TYPE FROM information_schema.COLUMNS";
+		$sqlcol .= " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '".$this->db->prefix()."product_extrafields'";
+		$sqlcol .= " AND COLUMN_NAME = 'marketplace_ai_analysis_detail'";
+		$resqlcol = $this->db->query($sqlcol);
+		if ($resqlcol && ($objcol = $this->db->fetch_object($resqlcol)) && $objcol->DATA_TYPE == 'text') {
+			$resultcol = $this->db->query("ALTER TABLE ".$this->db->prefix()."product_extrafields MODIFY COLUMN marketplace_ai_analysis_detail MEDIUMTEXT NULL");
+			if (!$resultcol) {
+				dol_syslog(__METHOD__.' Failed to widen the AI analysis detail column: '.$this->db->lasterror(), LOG_WARNING);
+			}
+		}
+
 
 		// Permissions
 		$this->remove($options);

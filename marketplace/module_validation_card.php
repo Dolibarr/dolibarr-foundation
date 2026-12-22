@@ -508,7 +508,9 @@ if ($canValidate) {
 		}
 		print '</td><td>';
 	} else {
-		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ((float) $aiScore <= 50 ? 'danger' : 'success'));
+		// Badge color: red if the score is <= 50, orange (warning) if > 50 and < 75, green (success) if >= 75
+		$aiScoreNum = (float) $aiScore;
+		print dolGetBadge($langs->trans("AIControlScore"), price(price2num($aiScore, 2), 0, $langs, 0, 0, -2).' / 100', ($aiScoreNum <= 50 ? 'danger' : ($aiScoreNum < 75 ? 'warning' : 'success')));
 		print ' <a class="reposition" href="'.dolPrintHTMLForAttributeUrl($urlCard.$object->id.'&action=resetaianalysis&token='.newToken()).'">'.img_picto($langs->trans("ResetAIAnalysis"), 'refresh').'</a>';
 		print '</td><td class="nowraponall">';
 		if ($showAiDetail) {
@@ -520,7 +522,9 @@ if ($canValidate) {
 	print '<tr><td class="nowraponall">';
 	print '<span class="classfortooltip" title="'.dolPrintHTMLForAttribute($langs->trans("AutomaticChecksHelp")).'">'.$langs->trans("ValidationChecks").'</span>';
 	print '</td><td class="nowraponall">';
-	print '<span class="badge badge-status8">'.$nbErr.' '.$langs->trans("Errors").'</span> <span class="badge badge-status1">'.$nbWarn.' '.$langs->trans("Warnings").'</span>';
+	// Gray background when the count is 0, red (errors) / orange (warnings) otherwise (same colors as badge-status8 / badge-status1)
+	print dolGetBadge($langs->trans("Errors"), $nbErr.' '.$langs->trans("Errors"), ($nbErr == 0 ? 'secondary' : 'danger')).' ';
+	print dolGetBadge($langs->trans("Warnings"), $nbWarn.' '.$langs->trans("Warnings"), ($nbWarn == 0 ? 'secondary' : 'warning'));
 	print '</td><td></td></tr>';
 	// Last reason of refusal or unpublication, kept when the module is submitted again, to help the validation of the new request
 	$lastReason = (string) marketplaceExtra($object, 'reason');
@@ -603,9 +607,16 @@ $(document).ready(function() {
 	}
 
 	// Popup with the detail of the AI analysis, opened by the link at the right of the AI control score.
-	// The detail is HTML (titles in bold and blue, rule codes in bold) with dynamic values escaped at generation, sanitized again by dolPrintHTML().
+	// The detail is stored as JSON: the report is rendered in HTML (titles in bold and blue, rule codes in bold).
+	// Legacy records (HTML or plain text) are output sanitized by dolPrintHTML().
 	if ($showAiDetail) {
-		print '<div id="mkt-aidetail" style="display:none">'.dolPrintHTML($aiDetail).'</div>';
+		$report = json_decode($aiDetail, true);
+		if (is_array($report) && (isset($report['checks']) || isset($report['error']))) {
+			dol_include_once('/marketplace/class/marketplaceaianalysis.class.php');
+			print '<div id="mkt-aidetail" style="display:none">'.dolPrintHTML(MarketplaceAiAnalysis::renderReportHtml($report)).'</div>';
+		} else {
+			print '<div id="mkt-aidetail" style="display:none">'.dolPrintHTML($aiDetail).'</div>';
+		}
 		print '<script nonce="'.getNonce().'">
 $(document).ready(function() {
 	$("#mkt-aidetail-link").on("click", function(e) {
