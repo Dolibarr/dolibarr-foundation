@@ -527,10 +527,14 @@ function marketplaceValidationChecks($db, $product)
 		$add($langs->trans('CheckRequired').' '.$langs->trans($lab), marketplaceExtra($product, $alias) !== '' ? 'ok' : 'error', '', 'Required field missing: '.$langsEn->transnoentitiesnoconv($lab).'.');
 	}
 
-	// Module ID read from the package during submission
+	// Module ID read from the package during submission. An unknown ID (not readable from the package) is a warning, not a blocking error.
 	$moduleId = marketplaceExtra($product, 'moduleid');
 	$moduleIdValue = is_scalar($moduleId) ? (string) $moduleId : '';
-	$add($langs->trans('CheckModuleId'), marketplaceModuleIdIsValid($moduleId) ? 'ok' : 'error', dol_escape_htmltag($moduleIdValue), 'The module ID must be between 100000 and 499999.');
+	if ($moduleIdValue === '') {
+		$add($langs->trans('CheckModuleId'), 'warning', $langs->trans('Unknown'));
+	} else {
+		$add($langs->trans('CheckModuleId'), marketplaceModuleIdIsValid($moduleId) ? 'ok' : 'error', dol_escape_htmltag($moduleIdValue), 'The module ID must be between 100000 and 499999.');
+	}
 
 	// Dolibarr versions: min must not be greater than max (letters like "V" are ignored)
 	$dmin = marketplaceExtra($product, 'dolmin');
