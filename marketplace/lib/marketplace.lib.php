@@ -25,7 +25,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php'; // For versioncompare(
 
 // Max length of the reason of refusal / unpublication. Must match the size of the extrafield marketplace_reason_disabled (see modMarketplace.class.php)
 if (!defined('MARKETPLACE_REASON_MAXLENGTH')) {
-	define('MARKETPLACE_REASON_MAXLENGTH', 2000);
+	define('MARKETPLACE_REASON_MAXLENGTH', 50000);
 }
 
 /**

@@ -541,7 +541,7 @@ class modMarketplace extends DolibarrModules
 		$result4=$extrafields->addExtraField('marketplace_max_version',          "DolibarrMax",   'varchar', 110030,  12, 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 		$result5=$extrafields->addExtraField('marketplace_allow_source_in_core', "WantToIncludeSourceInCore", 'boolean', 110040,  3, 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 		$result6=$extrafields->addExtraField('marketplace_contact_support',      "HowtoContactSupport", 'varchar', 110050,  255, 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
-		$result7=$extrafields->addExtraField('marketplace_reason_disabled',      "LastReasonDisabled",  'text', 110060,  '2000', 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
+		$result7=$extrafields->addExtraField('marketplace_reason_disabled',      "LastReasonDisabled",  'text', 110060,  '50000', 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 		$result8=$extrafields->addExtraField('marketplace_old_url',              "OldSystemUrl",   'varchar', 110070,  255, 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 		$result9=$extrafields->addExtraField('marketplace_module_keywords',    	 "ModuleKeywords", 'varchar', 110080,  255, 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
 		$result10=$extrafields->addExtraField('marketplace_php_min_version',      "PhpMin", 'varchar', 110090,  12, 'product',   0, 0, '', '', 1, '', -1, '', '', '', 'marketplace@marketplace', 'isModEnabled("marketplace")');
@@ -573,25 +573,6 @@ class modMarketplace extends DolibarrModules
 			$resultcol = $this->db->query("ALTER TABLE ".$this->db->prefix()."product_extrafields MODIFY COLUMN marketplace_ai_analysis_detail MEDIUMTEXT NULL");
 			if (!$resultcol) {
 				dol_syslog(__METHOD__.' Failed to widen the AI analysis detail column: '.$this->db->lasterror(), LOG_WARNING);
-			}
-		}
-
-		// Convert the reason of refusal / unpublication from varchar(255) to text (addExtraField() does not modify an existing field).
-		// Idempotent migration, run at each module (re)activation. The column is shared by all entities, so is the update of the definition.
-		$sqlcol = "SELECT DATA_TYPE FROM information_schema.COLUMNS";
-		$sqlcol .= " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '".$this->db->prefix()."product_extrafields'";
-		$sqlcol .= " AND COLUMN_NAME = 'marketplace_reason_disabled'";
-		$resqlcol = $this->db->query($sqlcol);
-		if ($resqlcol && ($objcol = $this->db->fetch_object($resqlcol))) {
-			$resultcol = true;
-			if ($objcol->DATA_TYPE == 'varchar') {
-				$resultcol = $this->db->query("ALTER TABLE ".$this->db->prefix()."product_extrafields MODIFY COLUMN marketplace_reason_disabled TEXT NULL");
-			}
-			if ($resultcol) {
-				$resultcol = $this->db->query("UPDATE ".$this->db->prefix()."extrafields SET type = 'text', size = '2000' WHERE name = 'marketplace_reason_disabled' AND elementtype = 'product' AND type = 'varchar'");
-			}
-			if (!$resultcol) {
-				dol_syslog(__METHOD__.' Failed to convert the reason disabled column: '.$this->db->lasterror(), LOG_WARNING);
 			}
 		}
 
