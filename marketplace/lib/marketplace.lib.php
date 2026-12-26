@@ -23,6 +23,11 @@
 
 require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php'; // For versioncompare() used by marketplaceValidationChecks()
 
+// Max length of the reason of refusal / unpublication. Must match the size of the extrafield marketplace_reason_disabled (see modMarketplace.class.php)
+if (!defined('MARKETPLACE_REASON_MAXLENGTH')) {
+	define('MARKETPLACE_REASON_MAXLENGTH', 2000);
+}
+
 /**
  * Prepare admin pages header
  *
@@ -757,16 +762,18 @@ function marketplaceSendValidationMail($db, $product, $type, $reason)
  * @param  User    $user    User who performs the action
  * @param  Product $product Product (service) concerned
  * @param  string  $code    Event code: MKT_VALIDATE, MKT_REFUSE or MKT_UNPUBLISH
- * @param  string  $label   Event label
+ * @param  string  $label   Event label (truncated to 128 characters by ActionComm)
+ * @param  string  $note    Full text to keep into the private note of the event
  * @return int              ID of the created event if > 0, <= 0 on error
  */
-function marketplaceLogValidationAction($db, $user, $product, $code, $label)
+function marketplaceLogValidationAction($db, $user, $product, $code, $label, $note = '')
 {
 	require_once DOL_DOCUMENT_ROOT.'/comm/action/class/actioncomm.class.php';
 	$ev = new ActionComm($db);
 	$ev->type_code = 'AC_OTH_AUTO';
 	$ev->code = $code; // MKT_VALIDATE | MKT_REFUSE | MKT_UNPUBLISH
 	$ev->label = $label;
+	$ev->note_private = $note;
 	$ev->datep = dol_now();
 	$ev->datef = dol_now();
 	$ev->percentage = -1;

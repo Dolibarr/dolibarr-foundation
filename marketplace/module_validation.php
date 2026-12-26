@@ -297,12 +297,12 @@ if (empty($reshook)) {
 				if ($result <= 0) {
 					continue;
 				}
-				$productstatic->array_options[$reasonKey] = dol_trunc($massreason, 255, 'right', 'UTF-8', 1);
+				$productstatic->array_options[$reasonKey] = dol_trunc($massreason, MARKETPLACE_REASON_MAXLENGTH, 'right', 'UTF-8', 1);
 				$productstatic->insertExtraFields();
 				if ($productstatic->status) {
 					$productstatic->setStatut(0, null, 'product', 'PRODUCT_MODIFY', 'tosell');
 				}
-				marketplaceLogValidationAction($db, $user, $productstatic, $code, ucfirst($isrefuse ? 'refuse' : 'unpublish').': '.$productstatic->ref.' - '.$massreason);
+				marketplaceLogValidationAction($db, $user, $productstatic, $code, ucfirst($isrefuse ? 'refuse' : 'unpublish').': '.$productstatic->ref.' - '.$massreason, $massreason);
 				$nbok++;
 			}
 			setEventMessages($langs->trans($isrefuse ? "ModulesRefused" : "ModulesUnpublished", $nbok), null, 'mesgs');
@@ -842,7 +842,7 @@ if ($massaction == 'massrefuse' || $massaction == 'massunpublish') {
 	print load_fiche_titre($langs->trans($massaction == 'massrefuse' ? "RefuseModule" : "UnpublishModule"), '', '');
 	print '<table class="noborder centpercent">';
 	print '<tr class="oddeven"><td class="titlefield">'.$langs->trans("ReasonQuickFill").'</td><td>';
-	print '<textarea class="flat minwidth500 maxwidthonsmartphone" name="massreason" rows="3" placeholder="'.dolPrintHTMLForAttribute($langs->trans("ReasonPlaceholder")).'"></textarea>';
+	print '<textarea class="flat minwidth500 maxwidthonsmartphone" name="massreason" rows="3" maxlength="'.MARKETPLACE_REASON_MAXLENGTH.'" placeholder="'.dolPrintHTMLForAttribute($langs->trans("ReasonPlaceholder")).'"></textarea>';
 	print '</td></tr>';
 	print '<tr class="oddeven"><td></td><td>';
 	print '<input type="submit" name="confirmmassaction" class="button" value="'.$langs->trans("Confirm").'">';

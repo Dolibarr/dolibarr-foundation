@@ -220,14 +220,14 @@ if (in_array($action, array('validate', 'refuse', 'unpublish')) && $_SERVER['REQ
 			setEventMessages($langs->trans("ReasonRequired"), null, 'errors');
 			$error++;
 		} else {
-			// The extrafield is limited to 255 characters, the email keeps the full text
-			$object->array_options[$reasonKey] = dol_trunc($reason, 255, 'right', 'UTF-8', 1);
+			// The extrafield is limited to MARKETPLACE_REASON_MAXLENGTH characters, the email keeps the full text
+			$object->array_options[$reasonKey] = dol_trunc($reason, MARKETPLACE_REASON_MAXLENGTH, 'right', 'UTF-8', 1);
 			$object->insertExtraFields();
 			if ($object->status) {
 				$object->setStatut(0, null, 'product', 'PRODUCT_MODIFY', 'tosell');
 			}
 			$code = ($action == 'refuse') ? 'MKT_REFUSE' : 'MKT_UNPUBLISH';
-			marketplaceLogValidationAction($db, $user, $object, $code, ucfirst($action).': '.$object->ref.' - '.$reason);
+			marketplaceLogValidationAction($db, $user, $object, $code, ucfirst($action).': '.$object->ref.' - '.$reason, $reason);
 			if (GETPOSTINT('sendmail')) {
 				$err = marketplaceSendValidationMail($db, $object, $action, $reason);
 				if ($err) {
@@ -544,10 +544,10 @@ if ($canValidate) {
 	}
 	print '</td></tr>';
 
-	// Reason (stored in an extrafield limited to 255 characters) and email option
+	// Reason (stored in an extrafield limited to MARKETPLACE_REASON_MAXLENGTH characters) and email option
 	print '<tr class="oddeven"><td>';
-	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="255" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason ? $reason : marketplaceExtra($object, 'reason'), 0, 1).'</textarea>';
-	print '<div class="opacitymedium right"><span id="mkt-count">0</span>/255</div>';
+	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="'.MARKETPLACE_REASON_MAXLENGTH.'" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason ? $reason : marketplaceExtra($object, 'reason'), 0, 1).'</textarea>';
+	print '<div class="opacitymedium right"><span id="mkt-count">0</span>/'.MARKETPLACE_REASON_MAXLENGTH.'</div>';
 	print '<label><input type="checkbox" name="sendmail" value="1" checked> '.$langs->trans("SendEmailToSeller").'</label>';
 	print '</td></tr>';
 
