@@ -306,7 +306,7 @@ if (count($reasonsErr)) {
 }
 if (count($reasonsWarn)) {
 	if ($textFillAll !== '') {
-		$textFillAll .= "\n";
+		$textFillAll .= "\n\n";
 	}
 	$textFillAll .= $langs->trans("FailedWarningRules")."\n".implode("\n", $reasonsWarn);
 }
