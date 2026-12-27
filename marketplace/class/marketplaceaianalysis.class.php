@@ -1146,15 +1146,21 @@ class MarketplaceAiAnalysis
 		$nblocking = (isset($report['blocking']) && is_array($report['blocking'])) ? count($report['blocking']) : 0;
 		$nwarning = (isset($report['warning']) && is_array($report['warning'])) ? count($report['warning']) : 0;
 		$nmanual = (isset($report['manual']) && is_array($report['manual'])) ? count($report['manual']) : 0;
-		$html .= '<span '.$titlestyle.'>'.self::escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisScore', price(price2num($score, 2), 0, $langs, 0, 0, -2), $nblocking, $nwarning, $nmanual)).'</span><br>'."\n";
+		$scoretitle = $langs->transnoentitiesnoconv('AIAnalysisScore', price(price2num($score, 2), 0, $langs, 0, 0, -2), $nblocking, $nwarning, $nmanual);
+		$scoreparts = explode(' (', $scoretitle, 2);
+		$html .= '<br>'."\n".'<span '.$titlestyle.'>'.self::escapeReportValue($scoreparts[0]).'</span>';
+		if (isset($scoreparts[1])) {
+			$html .= ' ('.self::escapeReportValue($scoreparts[1]);
+		}
+		$html .= '<br>'."\n";
 		if (!empty($report['synthesis']) && is_scalar($report['synthesis'])) {
 			$html .= '<br>'."\n".'<span '.$titlestyle.'>'.self::escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisSynthesis')).':</span><br>'."\n";
 			$html .= dol_nl2br(self::escapeReportValue($report['synthesis']), 1).'<br>'."\n";
 		}
 		$sections = array(
-			'blocking' => array('title' => 'AIAnalysisBlockingFailures', 'color' => '#FF8C00'),
-			'warning' => array('title' => 'AIAnalysisWarnings', 'color' => '#FF0000'),
-			'manual' => array('title' => 'AIAnalysisNotConcluded', 'color' => ''),
+			'blocking' => array('title' => 'AIAnalysisBlockingFailures', 'color' => '#FF0000'),
+			'warning' => array('title' => 'AIAnalysisWarnings', 'color' => '#FF8C00'),
+			'manual' => array('title' => 'AIAnalysisNotConcluded', 'color' => '#0000CC'),
 		);
 		foreach ($sections as $key => $section) {
 			if (empty($report[$key]) || !is_array($report[$key])) {
