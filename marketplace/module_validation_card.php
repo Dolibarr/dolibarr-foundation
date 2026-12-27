@@ -574,12 +574,12 @@ if ($canValidate) {
 	print '<td colspan="2" class="tdtop">';
 	if (trim($lastReason) !== '') {
 		$reasonLines = explode("\n", $lastReason);
-		if (count($reasonLines) > 3) {
-			$shortReason = implode("\n", array_slice($reasonLines, 0, 3));
+		if (count($reasonLines) > 2) {
+			$shortReason = implode("\n", array_slice($reasonLines, 0, 2));
 			$fullReason = $lastReason;
 			print '<div id="mkt-reason-short">'.dol_nl2br(dolPrintText($shortReason)).'</div>';
 			print '<div id="mkt-reason-full" style="display:none">'.dol_nl2br(dolPrintText($fullReason)).'</div>';
-			print '<a href="#" id="mkt-reason-toggle" class="small">'.img_picto('', 'view').' '.$langs->trans("SeeAll").'...</a>';
+			print '<a href="#" id="mkt-reason-toggle">'.img_picto('', 'view').' '.$langs->trans("SeeAll").'...</a>';
 		} else {
 			print dol_nl2br(dolPrintText($lastReason));
 		}
