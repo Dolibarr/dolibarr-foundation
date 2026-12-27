@@ -82,6 +82,7 @@ DolibarrMax=Dolibarr max
 WantToIncludeSourceInCore=Ok for sources in core
 HowtoContactSupport=How to contact support
 LastReasonDisabled=Last reason of disabling
+DateLastRefusalOrDeactivation=Date of last refusal or deactivation
 OldSystemUrl=URL in old system
 ThisPageContainsInformationAndStatisticsAboutYourMarketplace=This page contains information and statistics about your markeplace
 newModuleProduct=Add or update a module or addon

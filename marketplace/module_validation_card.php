@@ -568,6 +568,19 @@ if ($canValidate) {
 	print dolGetBadge($langs->trans("Errors"), $nbErr.' '.$langs->trans("Errors"), ($nbErr == 0 ? 'secondary' : 'danger')).' ';
 	print dolGetBadge($langs->trans("Warnings"), $nbWarn.' '.$langs->trans("Warnings"), ($nbWarn == 0 ? 'secondary' : 'warning'));
 	print '</td><td></td></tr>';
+	// Date of last refusal or unpublication
+	$sqlLastRefusalDate = "SELECT MAX(a.datep) as last_date FROM ".MAIN_DB_PREFIX."actioncomm as a";
+	$sqlLastRefusalDate .= " WHERE a.fk_element = ".((int) $object->id)." AND a.elementtype = 'product' AND a.code IN ('MKT_REFUSE', 'MKT_UNPUBLISH')";
+	$resqlLastRefusalDate = $db->query($sqlLastRefusalDate);
+	$lastRefusalDate = null;
+	if ($resqlLastRefusalDate) {
+		$objLastRefusalDate = $db->fetch_object($resqlLastRefusalDate);
+		if ($objLastRefusalDate && $objLastRefusalDate->last_date) {
+			$lastRefusalDate = $db->jdate($objLastRefusalDate->last_date);
+		}
+	}
+	print '<tr><td class="nowraponall">'.$langs->trans("DateLastRefusalOrDeactivation").'</td>';
+	print '<td colspan="2">'.($lastRefusalDate ? dol_print_date($lastRefusalDate, 'dayhour') : '').'</td></tr>';
 	// Last reason of refusal or unpublication, kept when the module is submitted again, to help the validation of the new request
 	$lastReason = (string) marketplaceExtra($object, 'reason');
 	print '<tr><td class="nowraponall tdtop">'.$langs->trans("LastReasonDisabled").'</td>';
