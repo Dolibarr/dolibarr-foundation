@@ -1113,7 +1113,7 @@ foreach ($list as $o) {
 			print '<td>'.$o->rowid.'</td>';
 		}
 		if ($key == 'p.ref' && !empty($arrayfields['p.ref']['checked'])) {
-			print '<td class="tdoverflowmax250"><a href="'.dol_buildpath('/marketplace/module_validation_card.php', 1).'?id='.$o->rowid.'">'.img_picto('', 'service', 'class="pictofixedwidth"').dol_escape_htmltag($o->ref).'</a></td>';
+			print '<td class="tdoverflowmax250"><a href="'.dol_buildpath('/marketplace/module_validation_card.php', 1).'?id='.$o->rowid.'&mode='.$listMode.'&save_lastsearch_values=1">'.img_picto('', 'service', 'class="pictofixedwidth"').dol_escape_htmltag($o->ref).'</a></td>';
 		}
 		if ($key == 'p.label' && !empty($arrayfields['p.label']['checked'])) {
 			print '<td class="tdoverflowmax300"><div class="twolinesmax-normallineheight minwidth200onall"><span class="spantitle">'.dol_escape_htmltag($o->label).'</span></div></td>';
