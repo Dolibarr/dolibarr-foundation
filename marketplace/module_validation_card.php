@@ -458,7 +458,6 @@ foreach (array('duplicateofcore' => 'DuplicateOfCoreFeature', 'duplicateof' => '
 	print $row($langs->trans($lab), $html);
 }
 print $row($langs->trans("LawViolation"), $e('law'));
-print $row($langs->trans("LastReasonDisabled"), dol_nl2br(dolPrintText(marketplaceExtra($object, 'reason'))));
 print '</table><br>';
 
 // Files attached to the service
@@ -571,10 +570,21 @@ if ($canValidate) {
 	print '</td><td></td></tr>';
 	// Last reason of refusal or unpublication, kept when the module is submitted again, to help the validation of the new request
 	$lastReason = (string) marketplaceExtra($object, 'reason');
+	print '<tr><td class="nowraponall tdtop">'.$langs->trans("LastReasonDisabled").'</td>';
+	print '<td colspan="2" class="tdtop">';
 	if (trim($lastReason) !== '') {
-		print '<tr><td class="nowraponall tdtop">'.$langs->trans("LastReasonDisabled").'</td>';
-		print '<td colspan="2" class="tdtop">'.dol_nl2br(dolPrintText($lastReason)).'</td></tr>';
+		$reasonLines = explode("\n", $lastReason);
+		if (count($reasonLines) > 3) {
+			$shortReason = implode("\n", array_slice($reasonLines, 0, 3));
+			$fullReason = $lastReason;
+			print '<div id="mkt-reason-short">'.dol_nl2br(dolPrintText($shortReason)).'</div>';
+			print '<div id="mkt-reason-full" style="display:none">'.dol_nl2br(dolPrintText($fullReason)).'</div>';
+			print '<a href="#" id="mkt-reason-toggle" class="small">'.img_picto('', 'view').' '.$langs->trans("SeeAll").'...</a>';
+		} else {
+			print dol_nl2br(dolPrintText($lastReason));
+		}
 	}
+	print '</td></tr>';
 	print '</table>';
 
 	// Buttons that fill the reason (from the checks or from predefined texts)
@@ -619,6 +629,15 @@ if ($canValidate) {
 			ta.focus(); upd();
 		});
 	});
+	var reasonToggle = document.getElementById("mkt-reason-toggle");
+	if (reasonToggle) {
+		reasonToggle.addEventListener("click", function(e){
+			e.preventDefault();
+			document.getElementById("mkt-reason-short").style.display = "none";
+			document.getElementById("mkt-reason-full").style.display = "block";
+			this.style.display = "none";
+		});
+	}
 })();
 </script>';
 
