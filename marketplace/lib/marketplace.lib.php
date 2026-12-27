@@ -755,6 +755,33 @@ function marketplaceSendValidationMail($db, $product, $type, $reason)
 }
 
 /**
+ * Sort the columns of a list by the position saved by the user with the drag and drop of the column selector (Dolibarr 24+).
+ * Use the core template arrayfield_object_position_fields.tpl.php, with a fallback for Dolibarr < 25: the template
+ * does not exist before 24 and its version 24 generates PHP warnings with keys that have no table prefix.
+ *
+ * @param  array<string,array<string,mixed>> $arrayfields Definition of the columns
+ * @param  string                            $contextpage Context page of the list
+ * @return array<string,array<string,mixed>>              Columns sorted by position
+ */
+function marketplaceSortFieldsByUserPosition($arrayfields, $contextpage)
+{
+	global $user; // Used by the template
+
+	if ((int) DOL_VERSION >= 25) {
+		include DOL_DOCUMENT_ROOT.'/core/tpl/arrayfield_object_position_fields.tpl.php';
+	} else {
+		$positionfields = dolExplodeIntoArray(getDolUserString('MAIN_POSITIONFIELDS_'.$contextpage), ',', ':');
+		foreach ($arrayfields as $key => $val) {
+			if (isset($positionfields[$key])) {
+				$arrayfields[$key]['position'] = (int) $positionfields[$key];
+			}
+		}
+	}
+
+	return dol_sort_array($arrayfields, 'position');
+}
+
+/**
  * Record a validation action in the agenda of the service.
  * These events are used by the dashboard KPI (actions per period, average processing time).
  *
