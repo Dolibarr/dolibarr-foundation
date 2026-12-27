@@ -262,7 +262,7 @@ $sellers = marketplaceGetSellers($db, $object->id);
 $nbErr = 0;
 $nbWarn = 0;
 $reasonsErr = array();
-$reasonsAll = array();
+$reasonsWarn = array();
 foreach ($checks as $c) {
 	if ($c['level'] == 'error') {
 		$nbErr++;
@@ -270,11 +270,28 @@ foreach ($checks as $c) {
 		$nbWarn++;
 	}
 	if ($c['level'] != 'ok' && $c['reason'] !== '') {
-		$reasonsAll[] = '- '.$c['reason'];
 		if ($c['level'] == 'error') {
 			$reasonsErr[] = '- '.$c['reason'];
+		} elseif ($c['level'] == 'warning') {
+			$reasonsWarn[] = '- '.$c['reason'];
 		}
 	}
+}
+
+// Build texts with section headers for the quick fill buttons
+$textFillErrors = '';
+if (count($reasonsErr)) {
+	$textFillErrors = $langs->trans("FailedBlockingRules")."\n".implode("\n", $reasonsErr);
+}
+$textFillAll = '';
+if (count($reasonsErr)) {
+	$textFillAll .= $langs->trans("FailedBlockingRules")."\n".implode("\n", $reasonsErr);
+}
+if (count($reasonsWarn)) {
+	if ($textFillAll !== '') {
+		$textFillAll .= "\n";
+	}
+	$textFillAll .= $langs->trans("FailedWarningRules")."\n".implode("\n", $reasonsWarn);
 }
 
 /**
@@ -536,8 +553,8 @@ if ($canValidate) {
 
 	// Buttons that fill the reason (from the checks or from predefined texts)
 	print '<div class="opacitymedium">'.$langs->trans("ReasonQuickFill").'</div>';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsAll), 0, 1).'">'.$langs->trans("FillFromAllIssues").' ('.count($reasonsAll).')</button> ';
-	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag(implode("\n", $reasonsErr), 0, 1).'">'.$langs->trans("FillFromErrors").' ('.count($reasonsErr).')</button> ';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag($textFillAll, 0, 1).'">'.$langs->trans("FillFromAllIssues").' ('.(count($reasonsErr) + count($reasonsWarn)).')</button> ';
+	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="'.dol_escape_htmltag($textFillErrors, 0, 1).'">'.$langs->trans("FillFromErrors").' ('.count($reasonsErr).')</button> ';
 	print '<button type="button" class="button smallpaddingimp mkt-fill" data-mode="replace" data-text="">'.$langs->trans("Clear").'</button><br>';
 	foreach (marketplaceGetQuickReasons() as $lab => $txt) {
 		print '<button type="button" class="button smallpaddingimp nobold mkt-reasonbtn mkt-fill" data-mode="append" data-text="'.dol_escape_htmltag('- '.$txt).'">+ '.$langs->trans($lab).'</button>';
