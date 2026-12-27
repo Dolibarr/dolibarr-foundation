@@ -149,7 +149,8 @@ Report format of the AI analysis (stored as structured JSON into the field *AI a
 | I02 | Screenshot of the feature | At least one screenshot of the feature provided by the module. Recommended: a cover image and several screenshots. | Blocking | AI | ToU S3-A |
 | I03 | Logos and claims in images | The rules of F20 also apply to images: only the *Preferred Partner* logo by default, recognized certification logos case by case, no superlative or unverifiable claim. | Warning | AI | ToU S3-E |
 | I04 | Use of the Dolibarr / DoliStore brand | Compliance with the rules for using the Dolibarr / DoliStore name and brand. | Blocking | AI | ToU S3-B, S3-D |
-| I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height (e.g. 32 px minimum for an image 630 px high). | Blocking | AI | DoliStore internal rule |
+| I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height except if cover image is a screenshot (e.g. 32 px minimum for an image 630 px high). | Blocking | AI | DoliStore internal rule |
+| I06 | No price or promotion in images | No image, including the cover image, may mention a price or a promotion. | Blocking | AI | DoliStore internal rule |
 | I99 | Other | Any other anomaly noticed on the images that is not covered by the rules above. One `evidence` item per anomaly, with its `level` and, for a warning, its `penalty`: 1 (minor) to 5 (serious) points removed from the score according to its gravity. | Blocking / Warning | AI / Manual | DoliStore internal rule |
 
 The current rules set no constraint on the size, the dimensions or the maximum number of images.

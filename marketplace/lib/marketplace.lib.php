@@ -665,6 +665,58 @@ function marketplaceValidationChecks($db, $product)
 }
 
 /**
+ * Extract issues from a decoded AI analysis report.
+ * Each issue contains a text ready to be added to a refusal reason. Duplicate rule IDs and unknown IDs are ignored.
+ *
+ * @param  mixed    $report Decoded AI analysis report
+ * @param  string[] $levels Report sections to extract ('blocking' and/or 'warning')
+ * @return array<int,array{id:string,level:string,label:string,detail:string,reason:string,text:string}> List of issues
+ */
+function marketplaceGetAiAnalysisIssues($report, $levels)
+{
+	$issues = array();
+	if (!is_array($report) || empty($report['checks']) || !is_array($report['checks']) || !is_array($levels)) {
+		return $issues;
+	}
+
+	$checks = array();
+	foreach ($report['checks'] as $check) {
+		if (is_array($check) && isset($check['id']) && is_scalar($check['id'])) {
+			$checks[(string) $check['id']] = $check;
+		}
+	}
+
+	$seen = array();
+	foreach ($levels as $level) {
+		if (empty($report[$level]) || !is_array($report[$level])) {
+			continue;
+		}
+		foreach ($report[$level] as $id) {
+			if (!is_scalar($id)) {
+				continue;
+			}
+			$id = (string) $id;
+			if ($id === '' || isset($seen[$id]) || !isset($checks[$id])) {
+				continue;
+			}
+			$seen[$id] = true;
+			$check = $checks[$id];
+			$label = (isset($check['label']) && is_scalar($check['label'])) ? trim((string) $check['label']) : '';
+			$detail = (isset($check['detail']) && is_scalar($check['detail'])) ? trim((string) $check['detail']) : '';
+			$reason = (isset($check['reason']) && is_scalar($check['reason'])) ? trim((string) $check['reason']) : '';
+			$text = trim($id.' '.$label);
+			if ($reason !== '') {
+				$text .= ': '.$reason;
+			} elseif ($detail !== '') {
+				$text .= ': '.$detail;
+			}
+			$issues[] = array('id' => $id, 'level' => $level, 'label' => $label, 'detail' => $detail, 'reason' => $reason, 'text' => $text);
+		}
+	}
+	return $issues;
+}
+
+/**
  * Tell if a list of checks has no blocking error.
  *
  * @param  array $checks List returned by marketplaceValidationChecks()

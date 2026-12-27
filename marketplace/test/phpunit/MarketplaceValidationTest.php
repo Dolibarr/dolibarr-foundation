@@ -95,4 +95,43 @@ class MarketplaceValidationTest extends TestCase
 		$html = '<img src="/local.png"><img src="images/local.png"><img src="data:image/png;base64,AAAA"><img data-src="https://example.com/not-counted.png"><a href="https://example.com">A link, not an image</a>';
 		$this->assertSame(0, marketplaceCountExternalImages($html));
 	}
+
+	/**
+	 * Test extraction of AI issues and of their refusal reason text.
+	 *
+	 * @return void
+	 */
+	public function testGetAiAnalysisIssues()
+	{
+		$report = array(
+			'blocking' => array('B01', 'DUP', 'MISSING'),
+			'warning' => array('W01', 'DUP'),
+			'checks' => array(
+				array('id' => 'B01', 'label' => 'Blocking rule', 'detail' => '', 'reason' => 'Fix blocking'),
+				array('id' => 'W01', 'label' => 'Warning rule', 'detail' => 'Warning detail', 'reason' => ''),
+				array('id' => 'DUP', 'label' => 'Duplicate rule', 'detail' => '', 'reason' => 'First reason'),
+			),
+		);
+
+		$issues = marketplaceGetAiAnalysisIssues($report, array('blocking', 'warning'));
+		$this->assertCount(3, $issues);
+		$this->assertSame('B01 Blocking rule: Fix blocking', $issues[0]['text']);
+		$this->assertSame('DUP Duplicate rule: First reason', $issues[1]['text']);
+		$this->assertSame('W01 Warning rule: Warning detail', $issues[2]['text']);
+
+		$blocking = marketplaceGetAiAnalysisIssues($report, array('blocking'));
+		$this->assertCount(2, $blocking);
+		$this->assertSame('blocking', $blocking[0]['level']);
+	}
+
+	/**
+	 * Test extraction of AI issues with an invalid report.
+	 *
+	 * @return void
+	 */
+	public function testGetAiAnalysisIssuesWithInvalidReport()
+	{
+		$this->assertSame(array(), marketplaceGetAiAnalysisIssues(null, array('blocking')));
+		$this->assertSame(array(), marketplaceGetAiAnalysisIssues(array('checks' => array(), 'blocking' => array('B01')), array('blocking')));
+	}
 }

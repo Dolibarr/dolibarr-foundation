@@ -278,6 +278,23 @@ foreach ($checks as $c) {
 	}
 }
 
+// Add AI issues to the quick fill reasons
+$aiDetail = (string) marketplaceExtra($object, 'aidetail');
+$report = null;
+if ($aiDetail !== '') {
+	$report = json_decode($aiDetail, true);
+	if (!is_array($report) || (!isset($report['checks']) && !isset($report['error']))) {
+		$report = null;
+	}
+}
+foreach (marketplaceGetAiAnalysisIssues($report, array('blocking', 'warning')) as $issue) {
+	if ($issue['level'] == 'blocking') {
+		$reasonsErr[] = '- '.$issue['text'];
+	} else {
+		$reasonsWarn[] = '- '.$issue['text'];
+	}
+}
+
 // Build texts with section headers for the quick fill buttons
 $textFillErrors = '';
 if (count($reasonsErr)) {
@@ -504,7 +521,6 @@ if ($canValidate) {
 	print '<tr class="oddeven"><td>';
 	// AI control score of the module (a module with a score lower than or equal to 50 is not validated), with a "?" picto to show the validation rules (doc/dolistore_rules.md) in a popup
 	$aiScore = marketplaceExtra($object, 'aiscore');
-	$aiDetail = (string) marketplaceExtra($object, 'aidetail');
 	$showAiDetail = (!is_null($aiScore) && $aiScore !== '' && $aiDetail !== '');
 	$rulesFile = dol_buildpath('/marketplace/doc/dolistore_rules.md', 0);
 	$rulesHtml = '';
@@ -627,7 +643,6 @@ $(document).ready(function() {
 	// The detail is stored as JSON: the report is rendered in HTML (titles in bold and colored, rule codes in bold).
 	// Legacy records (HTML or plain text) are output sanitized by dolPrintHTML().
 	if ($showAiDetail) {
-		$report = json_decode($aiDetail, true);
 		if (is_array($report) && (isset($report['checks']) || isset($report['error']))) {
 			dol_include_once('/marketplace/class/marketplaceaianalysis.class.php');
 			print '<div id="mkt-aidetail" style="display:none">'.dolPrintHTML(MarketplaceAiAnalysis::renderReportHtml($report)).'</div>';
