@@ -228,6 +228,12 @@ $itemmaxlinks->defaultFieldValue = '10';
 $itemmaxlinks->cssClass = 'width50';
 $itemmaxlinks->helpText = $langs->trans("MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP");
 
+// Setup conf for the maximum number of external images into the long description of a module, per language
+$itemmaximages = $formSetup->newItem('MARKETPLACE_MAX_EXTERNAL_IMAGES_IN_DESCRIPTION');
+$itemmaximages->defaultFieldValue = '4';
+$itemmaximages->cssClass = 'width50';
+$itemmaximages->helpText = $langs->trans("MARKETPLACE_MAX_EXTERNAL_IMAGES_IN_DESCRIPTION_HELP");
+
 // Setup conf for the list of forbidden keywords into the name and descriptions of a module
 $itemforbiddenkeywords = $formSetup->newItem('MARKETPLACE_FORBIDDEN_KEYWORDS')->setAsTextarea();
 $itemforbiddenkeywords->helpText = $langs->trans("MARKETPLACE_FORBIDDEN_KEYWORDS_HELP");

@@ -33,6 +33,8 @@ MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE=Message to show on the page to submit new
 MARKETPLACE_MESSAGE_ON_NEW_MODULE_PAGE_HELP=This message is shown to the sellers on the page to submit a new module of the website, below the line about the quota of new modules.
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION=Maximum number of external links in the description
 MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION_HELP=Maximum number of external links (links to another website and email links) allowed into the long description of a module, for each language. It is checked when the module is submitted. Default is 10. 0 = no limit.
+MARKETPLACE_MAX_EXTERNAL_IMAGES_IN_DESCRIPTION=Maximum number of external images in long descriptions (per language)
+MARKETPLACE_MAX_EXTERNAL_IMAGES_IN_DESCRIPTION_HELP=Maximum number of external images (HTTP, HTTPS or protocol-relative URLs) allowed into the long description of a module, for each language. It is checked when the module is submitted or updated and by the automatic validation checks. Default is 4. 0 = no limit.
 MARKETPLACE_FORBIDDEN_KEYWORDS=Forbidden keywords
 MARKETPLACE_FORBIDDEN_KEYWORDS_HELP=List of forbidden keywords or expressions (one per line, or separated by a comma). A module can't be submitted or updated if its name, short description or long description contains one of them (whole word, case insensitive). Leave empty to disable the check.
 MARKETPLACE_PROSPECTCUSTOMER_ID=Category for all prospects or customers created from the marketplace website
@@ -119,6 +121,7 @@ englishFieldsRequired=All English fields are required.
 fieldTooLong=The field %s (%s) is too long: %s chars max (current count %s).
 fieldWithHttpLink=The field %s (%s) contains an insecure link starting with http://. Please use https:// links only.
 tooManyExternalLinks=The field %s (%s) contains too many external links: %s links max (current count %s).
+tooManyExternalImages=The field %s (%s) contains too many external images: %s images max (current count %s).
 fieldWithForbiddenKeyword=The field %s (%s) contains the forbidden keyword "%s". This restriction was set up either at the request of a rights holder who refuses the use of this word on our platform (even if legitimate to talk about the module), or for ethical moderation reasons.
 requiredCategory=You must choose a category.
 fileNameLengthError=name of file must not be longer than 48 characters, including the prefix ("module_", "theme_" or "website_"), the version suffix and the extension (".zip" for example)!
@@ -487,6 +490,8 @@ ValidationBlockedByErrors=Some blocking checks are in error
 CheckImage=At least one image
 CheckZip=Module zip file
 CheckDescription=Description filled in
+CheckExternalImages=External images in long descriptions
+CheckExternalImagesReason=Too many external images in the long description: maximum %s per language. Exceeded in %s.
 CheckTranslation=Translation
 CheckRequired=Required field
 CheckModuleId=Module ID (100000-499999)

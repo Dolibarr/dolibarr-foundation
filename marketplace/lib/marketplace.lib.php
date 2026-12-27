@@ -474,6 +474,29 @@ function marketplaceGetCoverFileName($product)
 }
 
 /**
+ * Count external images in an HTML description.
+ * External images have an HTTP, HTTPS or protocol-relative URL. Relative local images and embedded data URI are not counted.
+ *
+ * @param  string $html HTML description
+ * @return int          Number of external images
+ */
+function marketplaceCountExternalImages($html)
+{
+	$count = 0;
+	$imgmatches = array();
+	preg_match_all('/<img\b[^>]*>/i', (string) $html, $imgmatches);
+	foreach ($imgmatches[0] as $imgtag) {
+		$srcmatches = array();
+		if (preg_match('/\ssrc\s*=\s*["\']?([^"\'\s>]+)/i', $imgtag, $srcmatches)) {
+			if (preg_match('#^(https?:)?//#i', trim($srcmatches[1]))) {
+				$count++;
+			}
+		}
+	}
+	return $count;
+}
+
+/**
  * Run all the validation checks of a module (service).
  *
  * Levels:
@@ -519,7 +542,6 @@ function marketplaceValidationChecks($db, $product)
 		$add($langs->trans('CheckTranslation').' '.$code, $has ? 'ok' : 'warning', '', 'Missing translation: '.$code.'.');
 	}
 
-	// Required extrafields
 	// The reason is an English text for the seller, so the field name must be in English too
 	$langsEn = $langs;
 	if ($langs->defaultlang != 'en_US') {
@@ -527,6 +549,34 @@ function marketplaceValidationChecks($db, $product)
 		$langsEn->setDefaultLang('en_US');
 		$langsEn->loadLangs(array('marketplace@marketplace'));
 	}
+
+	// Maximum number of external images into each long description (0 = no limit)
+	$maxexternalimages = getDolGlobalInt('MARKETPLACE_MAX_EXTERNAL_IMAGES_IN_DESCRIPTION', 4);
+	$longdescriptions = array();
+	if (isset($product->multilangs) && is_array($product->multilangs)) {
+		foreach ($product->multilangs as $code => $ml) {
+			$longdescriptions[$code] = isset($ml['other']) ? $ml['other'] : (isset($ml['note']) ? $ml['note'] : '');
+		}
+	}
+	if (isset($product->other)) {
+		$currentlang = $langs->getDefaultLang();
+		if (!isset($longdescriptions[$currentlang])) {
+			$longdescriptions[$currentlang] = $product->other;
+		}
+	}
+	$externalimagesdetail = array();
+	$externalimageserrors = array();
+	foreach ($longdescriptions as $code => $longdescription) {
+		$nbimages = marketplaceCountExternalImages($longdescription);
+		$externalimagesdetail[] = $code.' '.$nbimages.($maxexternalimages > 0 ? '/'.$maxexternalimages : '');
+		if ($maxexternalimages > 0 && $nbimages > $maxexternalimages) {
+			$externalimageserrors[] = $code.' ('.$nbimages.')';
+		}
+	}
+	$externalimagesreason = empty($externalimageserrors) ? '' : $langsEn->transnoentitiesnoconv('CheckExternalImagesReason', $maxexternalimages, implode(', ', $externalimageserrors));
+	$add($langs->trans('CheckExternalImages'), empty($externalimageserrors) ? 'ok' : 'error', implode(', ', $externalimagesdetail), $externalimagesreason);
+
+	// Required extrafields
 	$required = array('version' => 'ModuleVersion', 'dolmin' => 'DolibarrMin', 'support' => 'HowtoContactSupport', 'keywords' => 'ModuleKeywords');
 	foreach ($required as $alias => $lab) {
 		$add($langs->trans('CheckRequired').' '.$langs->trans($lab), marketplaceExtra($product, $alias) !== '' ? 'ok' : 'error', '', 'Required field missing: '.$langsEn->transnoentitiesnoconv($lab).'.');
