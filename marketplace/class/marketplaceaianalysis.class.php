@@ -1102,7 +1102,8 @@ class MarketplaceAiAnalysis
 
 	/**
 	 * Render the HTML report from a report array (decoded JSON of the extrafield marketplace_ai_analysis_detail).
-	 * Titles are shown in bold and blue, and rule codes in bold. All dynamic values are escaped with escapeReportValue().
+	 * Titles are shown in bold, with failed rule labels colored and explanations in gray. Rule codes are shown in bold.
+	 * All dynamic values are escaped with escapeReportValue().
 	 * Output the result with dolPrintHTML() for an additional sanitizing.
 	 *
 	 * @param	mixed	$report	Report array (see buildReportArray()), or a record with an 'error' key (failed analysis)
@@ -1151,15 +1152,27 @@ class MarketplaceAiAnalysis
 			$html .= dol_nl2br(self::escapeReportValue($report['synthesis']), 1).'<br>'."\n";
 		}
 		$sections = array(
-			'blocking' => 'AIAnalysisBlockingFailures',
-			'warning' => 'AIAnalysisWarnings',
-			'manual' => 'AIAnalysisNotConcluded',
+			'blocking' => array('title' => 'AIAnalysisBlockingFailures', 'color' => '#FF8C00'),
+			'warning' => array('title' => 'AIAnalysisWarnings', 'color' => '#FF0000'),
+			'manual' => array('title' => 'AIAnalysisNotConcluded', 'color' => ''),
 		);
-		foreach ($sections as $key => $title) {
+		foreach ($sections as $key => $section) {
 			if (empty($report[$key]) || !is_array($report[$key])) {
 				continue;
 			}
-			$html .= '<br>'."\n".'<span '.$titlestyle.'>'.self::escapeReportValue($langs->transnoentitiesnoconv($title)).':</span><br>'."\n";
+			$title = $langs->transnoentitiesnoconv($section['title']);
+			$titlehtml = '<span '.$titlestyle.'>'.self::escapeReportValue($title).':</span>';
+			if ($section['color'] !== '') {
+				// Color only the label, and keep the explanation between parentheses in gray
+				$titleparts = explode(' (', $title, 2);
+				$titlehtml = '<span style="color:'.$section['color'].';font-weight:bold;">'.self::escapeReportValue($titleparts[0]).'</span>';
+				if (isset($titleparts[1])) {
+					$titlehtml .= '<span style="color:#999999;"> ('.self::escapeReportValue($titleparts[1]).':</span>';
+				} else {
+					$titlehtml .= ':';
+				}
+			}
+			$html .= '<br>'."\n".$titlehtml.'<br>'."\n";
 			foreach ($report[$key] as $id) {
 				if (!is_scalar($id) || !isset($checks[(string) $id])) {
 					continue;
@@ -1202,7 +1215,7 @@ class MarketplaceAiAnalysis
 		$rulecode = (string) $check['id'];
 		$s = '- '.(preg_match('/^[A-Za-z][0-9]+$/', $rulecode) ? '<b>'.self::escapeReportValue($rulecode).'</b>' : self::escapeReportValue($rulecode)).' '.self::escapeReportValue($check['label']);
 		if ($points > 0) {
-			$s .= ' ['.self::escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $points)).']';
+			$s .= ' <span style="color:#999999;">['.self::escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $points)).']</span>';
 		}
 		if ($check['detail'] !== '') {
 			$s .= ' ('.self::escapeReportValue($check['detail']).')';
@@ -1225,7 +1238,7 @@ class MarketplaceAiAnalysis
 			$s .= '<br>'."\n".'&nbsp;&nbsp;&nbsp;&nbsp;'.self::escapeReportValue($where).($where !== '' && $excerpt !== '' ? ': ' : '').dol_nl2br(self::escapeReportValue($excerpt), 1);
 			$evpoints = ($byanomaly ? self::getAnomalyPenalty($ev, $check['level']) : 0);
 			if ($evpoints > 0) {
-				$s .= ' ['.self::escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $evpoints)).']';
+				$s .= ' <span style="color:#999999;">['.self::escapeReportValue($langs->transnoentitiesnoconv('AIAnalysisPointsRemoved', $evpoints)).']</span>';
 			}
 		}
 		return $s;

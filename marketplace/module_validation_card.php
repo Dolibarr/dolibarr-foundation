@@ -607,7 +607,7 @@ $(document).ready(function() {
 	}
 
 	// Popup with the detail of the AI analysis, opened by the link at the right of the AI control score.
-	// The detail is stored as JSON: the report is rendered in HTML (titles in bold and blue, rule codes in bold).
+	// The detail is stored as JSON: the report is rendered in HTML (titles in bold and colored, rule codes in bold).
 	// Legacy records (HTML or plain text) are output sanitized by dolPrintHTML().
 	if ($showAiDetail) {
 		$report = json_decode($aiDetail, true);
