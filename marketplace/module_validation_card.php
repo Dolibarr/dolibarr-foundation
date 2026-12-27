@@ -209,10 +209,15 @@ if (in_array($action, array('validate', 'refuse', 'unpublish')) && $_SERVER['REQ
 		} else {
 			// Clear the previous reason, then put the service on sale
 			$object->array_options[$reasonKey] = '';
-			$object->insertExtraFields();
-			$object->setStatut(1, null, 'product', 'PRODUCT_MODIFY', 'tosell');
-			marketplaceLogValidationAction($db, $user, $object, 'MKT_VALIDATE', 'Module published: '.$object->ref);
-			setEventMessages($langs->trans("ModulePublished"), null, 'mesgs');
+			$result = $object->updateExtraField($mktKeys['reason'], null, $user);
+			if ($result < 0) {
+				setEventMessages($object->error, $object->errors, 'errors');
+				$error++;
+			} else {
+				$object->setStatut(1, null, 'product', 'PRODUCT_MODIFY', 'tosell');
+				marketplaceLogValidationAction($db, $user, $object, 'MKT_VALIDATE', 'Module published: '.$object->ref);
+				setEventMessages($langs->trans("ModulePublished"), null, 'mesgs');
+			}
 		}
 	} else {
 		// Refuse or unpublish: a reason is mandatory
@@ -222,18 +227,23 @@ if (in_array($action, array('validate', 'refuse', 'unpublish')) && $_SERVER['REQ
 		} else {
 			// The extrafield is limited to MARKETPLACE_REASON_MAXLENGTH characters, the email keeps the full text
 			$object->array_options[$reasonKey] = dol_trunc($reason, MARKETPLACE_REASON_MAXLENGTH, 'right', 'UTF-8', 1);
-			$object->insertExtraFields();
-			if ($object->status) {
-				$object->setStatut(0, null, 'product', 'PRODUCT_MODIFY', 'tosell');
-			}
-			$code = ($action == 'refuse') ? 'MKT_REFUSE' : 'MKT_UNPUBLISH';
-			marketplaceLogValidationAction($db, $user, $object, $code, ucfirst($action).': '.$object->ref.' - '.$reason, $reason);
-			if (GETPOSTINT('sendmail')) {
-				$err = marketplaceSendValidationMail($db, $object, $action, $reason);
-				if ($err) {
-					setEventMessages($langs->trans("MailNotSent").' : '.$err, null, 'warnings');
-				} else {
-					setEventMessages($langs->trans("MailSent"), null, 'mesgs');
+			$result = $object->updateExtraField($mktKeys['reason'], null, $user);
+			if ($result < 0) {
+				setEventMessages($object->error, $object->errors, 'errors');
+				$error++;
+			} else {
+				if ($object->status) {
+					$object->setStatut(0, null, 'product', 'PRODUCT_MODIFY', 'tosell');
+				}
+				$code = ($action == 'refuse') ? 'MKT_REFUSE' : 'MKT_UNPUBLISH';
+				marketplaceLogValidationAction($db, $user, $object, $code, ucfirst($action).': '.$object->ref.' - '.$reason, $reason);
+				if (GETPOSTINT('sendmail')) {
+					$err = marketplaceSendValidationMail($db, $object, $action, $reason);
+					if ($err) {
+						setEventMessages($langs->trans("MailNotSent").' : '.$err, null, 'warnings');
+					} else {
+						setEventMessages($langs->trans("MailSent"), null, 'mesgs');
+					}
 				}
 			}
 		}
@@ -563,7 +573,7 @@ if ($canValidate) {
 	$lastReason = (string) marketplaceExtra($object, 'reason');
 	if (trim($lastReason) !== '') {
 		print '<tr><td class="nowraponall tdtop">'.$langs->trans("LastReasonDisabled").'</td>';
-		print '<td colspan="2">'.dol_nl2br(dolPrintText($lastReason)).'</td></tr>';
+		print '<td colspan="2" class="tdtop">'.dol_nl2br(dolPrintText($lastReason)).'</td></tr>';
 	}
 	print '</table>';
 
