@@ -756,8 +756,8 @@ function marketplaceSendValidationMail($db, $product, $type, $reason)
 
 /**
  * Sort the columns of a list by the position saved by the user with the drag and drop of the column selector (Dolibarr 24+).
- * The core template arrayfield_object_position_fields.tpl.php is not used because its version 24
- * generates PHP warnings with keys that have no table prefix.
+ * Use the core template arrayfield_object_position_fields.tpl.php, with a fallback for Dolibarr < 25: the template
+ * does not exist before 24 and its version 24 generates PHP warnings with keys that have no table prefix.
  *
  * @param  array<string,array<string,mixed>> $arrayfields Definition of the columns
  * @param  string                            $contextpage Context page of the list
@@ -765,12 +765,19 @@ function marketplaceSendValidationMail($db, $product, $type, $reason)
  */
 function marketplaceSortFieldsByUserPosition($arrayfields, $contextpage)
 {
-	$positionfields = dolExplodeIntoArray(getDolUserString('MAIN_POSITIONFIELDS_'.$contextpage), ',', ':');
-	foreach ($arrayfields as $key => $val) {
-		if (isset($positionfields[$key])) {
-			$arrayfields[$key]['position'] = (int) $positionfields[$key];
+	global $user; // Used by the template
+
+	if ((int) DOL_VERSION >= 25) {
+		include DOL_DOCUMENT_ROOT.'/core/tpl/arrayfield_object_position_fields.tpl.php';
+	} else {
+		$positionfields = dolExplodeIntoArray(getDolUserString('MAIN_POSITIONFIELDS_'.$contextpage), ',', ':');
+		foreach ($arrayfields as $key => $val) {
+			if (isset($positionfields[$key])) {
+				$arrayfields[$key]['position'] = (int) $positionfields[$key];
+			}
 		}
 	}
+
 	return dol_sort_array($arrayfields, 'position');
 }
 
