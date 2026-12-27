@@ -612,7 +612,7 @@ if ($canValidate) {
 
 	// Reason (stored in an extrafield limited to MARKETPLACE_REASON_MAXLENGTH characters) and email option
 	print '<tr class="oddeven"><td>';
-	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="'.MARKETPLACE_REASON_MAXLENGTH.'" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason ? $reason : marketplaceExtra($object, 'reason'), 0, 1).'</textarea>';
+	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="'.MARKETPLACE_REASON_MAXLENGTH.'" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason, 0, 1).'</textarea>';
 	print '<div class="opacitymedium right"><span id="mkt-count">0</span>/'.MARKETPLACE_REASON_MAXLENGTH.'</div>';
 	print '<label><input type="checkbox" name="sendmail" value="1" checked> '.$langs->trans("SendEmailToSeller").'</label>';
 	print '</td></tr>';
