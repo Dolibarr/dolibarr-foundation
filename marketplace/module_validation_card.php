@@ -117,7 +117,7 @@ $ids = marketplaceGetListIds($db, $mode);
 $pos = array_search((int) $object->id, $ids, true);
 $prevId = ($pos !== false && $pos > 0) ? $ids[$pos - 1] : 0;
 $nextId = ($pos !== false && isset($ids[$pos + 1])) ? $ids[$pos + 1] : 0;
-$urlList = dol_buildpath('/marketplace/module_validation.php', 1).'?mode='.$mode;
+$urlList = dol_buildpath('/marketplace/module_validation.php', 1).'?mode='.$mode.'&restore_lastsearch_values=1';
 $urlCard = dol_buildpath('/marketplace/module_validation_card.php', 1).'?mode='.$mode.'&id=';
 
 /*
@@ -301,7 +301,7 @@ $row = function ($label, $value) {
 llxHeader('', $langs->trans($page_name).' '.$object->ref, '', '', 0, 0, '', '', '', 'mod-marketplace page-validation-card');
 
 // Subheader
-$linkback = '<a href="'.dol_buildpath('/marketplace/module_validation.php', 1).'">'.img_picto($langs->trans("BackToList"), 'back', 'class="pictofixedwidth"').'<span class="hideonsmartphone">'.$langs->trans("BackToList").'</span></a>';
+$linkback = '<a href="'.$urlList.'">'.img_picto($langs->trans("BackToList"), 'back', 'class="pictofixedwidth"').'<span class="hideonsmartphone">'.$langs->trans("BackToList").'</span></a>';
 
 print load_fiche_titre($langs->trans($page_name).' : '.$object->ref, $linkback, 'fa-puzzle-piece');
 
