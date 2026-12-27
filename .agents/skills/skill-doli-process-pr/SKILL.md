@@ -74,7 +74,7 @@ align this skill on the `skill-doli-process-pr` of Dolibarr (choices f), r) and 
    put the ❌ emoji at the start of the value of that line (e.g. `- CI : ❌ erreur`).
 
    End the message with the choices below and wait for the user to reply with a letter:
-   - **a) Analyze**. When the current branch is not `develop` (stable branch, if any) and the PR is mergeable
+   - **a) Analyze code and comments and check if it is already fixed**. When the current branch is not `develop` (stable branch, if any) and the PR is mergeable
      with no check in error, this choice becomes **a) Analyze code and comments and check if it is already fixed in develop (must
      be a backport in this case)**.
    - **m) Merge** → proposed as soon as the PR is mergeable and no check is in error: checks still
