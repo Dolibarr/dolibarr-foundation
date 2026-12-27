@@ -160,6 +160,9 @@ if (!GETPOST('confirmmassaction', 'alpha')) {
 
 $object = new Product($db);
 
+// Apply the position of columns saved by the user
+$arrayfields = marketplaceSortFieldsByUserPosition($arrayfields, $contextpage);
+
 $parameters = array('arrayfields' => &$arrayfields);
 $reshook = $hookmanager->executeHooks('doActions', $parameters, $object, $action);
 if ($reshook < 0) {
@@ -564,7 +567,7 @@ if (!empty($ruleStats)) {
 
 // List of non-compliant online modules
 $form = new Form($db);
-$htmlofselectarray = $form->multiSelectArrayWithCheckbox('selectedfields', $arrayfields, $contextpage, $conf->main_checkbox_left_column);
+$htmlofselectarray = $form->multiSelectArrayWithCheckbox('selectedfields', $arrayfields, $contextpage, $conf->main_checkbox_left_column, 1);  // Drag and drop of columns needs Dolibarr 24+, ignored by older versions
 
 $arrayofmassactions = array();
 if ($canValidate) {
@@ -653,35 +656,38 @@ if ($conf->main_checkbox_left_column) {
 	print $form->showFilterButtons('left');
 	print '</td>';
 }
-if (!empty($arrayfields['p.rowid']['checked'])) {
-	print '<td class="liste_titre center"><input type="text" class="flat maxwidth50" name="search_rowid" value="'.dol_escape_htmltag($search_rowid).'"></td>';
-}
-if (!empty($arrayfields['p.ref']['checked'])) {
-	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_ref" value="'.dol_escape_htmltag($search_ref).'"></td>';
-}
-if (!empty($arrayfields['p.label']['checked'])) {
-	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_label" value="'.dol_escape_htmltag($search_label).'"></td>';
-}
-if (!empty($arrayfields['seller']['checked'])) {
-	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_seller" value="'.dol_escape_htmltag($search_seller).'"></td>';
-}
-if (!empty($arrayfields['version']['checked'])) {
-	print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_version" value="'.dol_escape_htmltag($search_version).'"></td>';
-}
-if (!empty($arrayfields['dolmin']['checked'])) {
-	print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_dolmin" value="'.dol_escape_htmltag($search_dolmin).'"></td>';
-}
-if (!empty($arrayfields['dolmax']['checked'])) {
-	print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_dolmax" value="'.dol_escape_htmltag($search_dolmax).'"></td>';
-}
-if (!empty($arrayfields['nb_errors']['checked'])) {
-	print '<td class="liste_titre center"><input type="text" class="flat maxwidth40" name="search_min_errors" placeholder="&ge;1" value="'.($search_min_errors > 0 ? (int) $search_min_errors : '').'"></td>';
-}
-if (!empty($arrayfields['rules']['checked'])) {
-	print '<td class="liste_titre">'.$form->selectarray('search_rule', $ruleOptions, $search_rule, 1, 0, 0, '', 0, 0, 0, '', 'maxwidth250', 1).'</td>';
-}
-if (!empty($arrayfields['submitted']['checked'])) {
-	print '<td class="liste_titre"></td>';
+// Columns with position ordered by user setup
+foreach ($arrayfields as $key => $val) {
+	if ($key == 'p.rowid' && !empty($arrayfields['p.rowid']['checked'])) {
+		print '<td class="liste_titre center"><input type="text" class="flat maxwidth50" name="search_rowid" value="'.dol_escape_htmltag($search_rowid).'"></td>';
+	}
+	if ($key == 'p.ref' && !empty($arrayfields['p.ref']['checked'])) {
+		print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_ref" value="'.dol_escape_htmltag($search_ref).'"></td>';
+	}
+	if ($key == 'p.label' && !empty($arrayfields['p.label']['checked'])) {
+		print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_label" value="'.dol_escape_htmltag($search_label).'"></td>';
+	}
+	if ($key == 'seller' && !empty($arrayfields['seller']['checked'])) {
+		print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_seller" value="'.dol_escape_htmltag($search_seller).'"></td>';
+	}
+	if ($key == 'version' && !empty($arrayfields['version']['checked'])) {
+		print '<td class="liste_titre"><input type="text" class="flat maxwidth75" name="search_version" value="'.dol_escape_htmltag($search_version).'"></td>';
+	}
+	if ($key == 'dolmin' && !empty($arrayfields['dolmin']['checked'])) {
+		print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_dolmin" value="'.dol_escape_htmltag($search_dolmin).'"></td>';
+	}
+	if ($key == 'dolmax' && !empty($arrayfields['dolmax']['checked'])) {
+		print '<td class="liste_titre"><input type="text" class="flat maxwidth50" name="search_dolmax" value="'.dol_escape_htmltag($search_dolmax).'"></td>';
+	}
+	if ($key == 'nb_errors' && !empty($arrayfields['nb_errors']['checked'])) {
+		print '<td class="liste_titre center"><input type="text" class="flat maxwidth40" name="search_min_errors" placeholder="&ge;1" value="'.($search_min_errors > 0 ? (int) $search_min_errors : '').'"></td>';
+	}
+	if ($key == 'rules' && !empty($arrayfields['rules']['checked'])) {
+		print '<td class="liste_titre">'.$form->selectarray('search_rule', $ruleOptions, $search_rule, 1, 0, 0, '', 0, 0, 0, '', 'maxwidth250', 1).'</td>';
+	}
+	if ($key == 'submitted' && !empty($arrayfields['submitted']['checked'])) {
+		print '<td class="liste_titre"></td>';
+	}
 }
 if (!$conf->main_checkbox_left_column) {
 	print '<td class="liste_titre center maxwidthsearch">';
@@ -696,45 +702,48 @@ if ($conf->main_checkbox_left_column) {
 	print_liste_field_titre($selectedfields, $self, "", '', '', '', $sortfield, $sortorder, 'center maxwidthsearch ');
 	$totalarray['nbfield']++;
 }
-if (!empty($arrayfields['p.rowid']['checked'])) {
-	print_liste_field_titre($arrayfields['p.rowid']['label'], $self, "p.rowid", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['p.ref']['checked'])) {
-	print_liste_field_titre($arrayfields['p.ref']['label'], $self, "p.ref", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['p.label']['checked'])) {
-	print_liste_field_titre($arrayfields['p.label']['label'], $self, "p.label", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['seller']['checked'])) {
-	print_liste_field_titre($arrayfields['seller']['label'], $self, "seller", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['version']['checked'])) {
-	print_liste_field_titre($arrayfields['version']['label'], $self, "version", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['dolmin']['checked'])) {
-	print_liste_field_titre($arrayfields['dolmin']['label'], $self, "dolmin", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['dolmax']['checked'])) {
-	print_liste_field_titre($arrayfields['dolmax']['label'], $self, "dolmax", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['nb_errors']['checked'])) {
-	print_liste_field_titre($arrayfields['nb_errors']['label'], $self, "nb_errors", "", $param, "", $sortfield, $sortorder, 'center ');
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['rules']['checked'])) {
-	print_liste_field_titre($arrayfields['rules']['label'], $self, "", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
-}
-if (!empty($arrayfields['submitted']['checked'])) {
-	print_liste_field_titre($arrayfields['submitted']['label'], $self, "submitted", "", $param, "", $sortfield, $sortorder);
-	$totalarray['nbfield']++;
+// Columns with position ordered by user setup
+foreach ($arrayfields as $key => $val) {
+	if ($key == 'p.rowid' && !empty($arrayfields['p.rowid']['checked'])) {
+		print_liste_field_titre($arrayfields['p.rowid']['label'], $self, "p.rowid", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'p.ref' && !empty($arrayfields['p.ref']['checked'])) {
+		print_liste_field_titre($arrayfields['p.ref']['label'], $self, "p.ref", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'p.label' && !empty($arrayfields['p.label']['checked'])) {
+		print_liste_field_titre($arrayfields['p.label']['label'], $self, "p.label", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'seller' && !empty($arrayfields['seller']['checked'])) {
+		print_liste_field_titre($arrayfields['seller']['label'], $self, "seller", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'version' && !empty($arrayfields['version']['checked'])) {
+		print_liste_field_titre($arrayfields['version']['label'], $self, "version", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'dolmin' && !empty($arrayfields['dolmin']['checked'])) {
+		print_liste_field_titre($arrayfields['dolmin']['label'], $self, "dolmin", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'dolmax' && !empty($arrayfields['dolmax']['checked'])) {
+		print_liste_field_titre($arrayfields['dolmax']['label'], $self, "dolmax", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'nb_errors' && !empty($arrayfields['nb_errors']['checked'])) {
+		print_liste_field_titre($arrayfields['nb_errors']['label'], $self, "nb_errors", "", $param, "", $sortfield, $sortorder, 'center ');
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'rules' && !empty($arrayfields['rules']['checked'])) {
+		print_liste_field_titre($arrayfields['rules']['label'], $self, "", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
+	if ($key == 'submitted' && !empty($arrayfields['submitted']['checked'])) {
+		print_liste_field_titre($arrayfields['submitted']['label'], $self, "submitted", "", $param, "", $sortfield, $sortorder);
+		$totalarray['nbfield']++;
+	}
 }
 if (!$conf->main_checkbox_left_column) {
 	print_liste_field_titre($selectedfields, $self, "", '', '', '', $sortfield, $sortorder, 'center maxwidthsearch ');
@@ -758,42 +767,45 @@ foreach ($list as $o) {
 		}
 		print '</td>';
 	}
-	if (!empty($arrayfields['p.rowid']['checked'])) {
-		print '<td>'.$o->rowid.'</td>';
-	}
-	if (!empty($arrayfields['p.ref']['checked'])) {
-		print '<td class="tdoverflowmax250"><a href="'.dol_buildpath('/marketplace/module_validation_card.php', 1).'?id='.$o->rowid.'">'.img_picto('', 'service', 'class="pictofixedwidth"').dol_escape_htmltag($o->ref).'</a></td>';
-	}
-	if (!empty($arrayfields['p.label']['checked'])) {
-		print '<td class="tdoverflowmax300"><div class="twolinesmax-normallineheight minwidth200onall"><span class="spantitle">'.dol_escape_htmltag($o->label).'</span></div></td>';
-	}
-	if (!empty($arrayfields['seller']['checked'])) {
-		$moduleseller->id = (int) $o->seller_id;
-		$moduleseller->nom = $o->seller;
-		print '<td class="tdoverflowmax150">'.($o->seller_id ? $moduleseller->getNomUrl(1) : '&nbsp;').'</td>';
-	}
-	if (!empty($arrayfields['version']['checked'])) {
-		print '<td>'.dol_escape_htmltag($o->version).'</td>';
-	}
-	if (!empty($arrayfields['dolmin']['checked'])) {
-		print '<td>'.dol_escape_htmltag($o->dolmin).'</td>';
-	}
-	if (!empty($arrayfields['dolmax']['checked'])) {
-		print '<td>'.dol_escape_htmltag($o->dolmax).'</td>';
-	}
-	if (!empty($arrayfields['nb_errors']['checked'])) {
-		print '<td class="center"><span class="badge badge-warning">'.((int) $o->nb_errors).'</span></td>';
-	}
-	if (!empty($arrayfields['rules']['checked'])) {
-		print '<td>';
-		foreach ($o->failed_rules as $rLabel) {
-			print '<div class="marginbottomonly"><span class="badge badge-warning"><i class="fa fa-exclamation-triangle"></i> '.dol_escape_htmltag($rLabel).'</span></div>';
+	// Columns with position ordered by user setup
+	foreach ($arrayfields as $key => $val) {
+		if ($key == 'p.rowid' && !empty($arrayfields['p.rowid']['checked'])) {
+			print '<td>'.$o->rowid.'</td>';
 		}
-		print '</td>';
-	}
-	if (!empty($arrayfields['submitted']['checked'])) {
-		$sub = $db->jdate($o->submitted);
-		print '<td>'.($sub ? dol_print_date($sub, 'dayhour') : '&nbsp;').'</td>';
+		if ($key == 'p.ref' && !empty($arrayfields['p.ref']['checked'])) {
+			print '<td class="tdoverflowmax250"><a href="'.dol_buildpath('/marketplace/module_validation_card.php', 1).'?id='.$o->rowid.'">'.img_picto('', 'service', 'class="pictofixedwidth"').dol_escape_htmltag($o->ref).'</a></td>';
+		}
+		if ($key == 'p.label' && !empty($arrayfields['p.label']['checked'])) {
+			print '<td class="tdoverflowmax300"><div class="twolinesmax-normallineheight minwidth200onall"><span class="spantitle">'.dol_escape_htmltag($o->label).'</span></div></td>';
+		}
+		if ($key == 'seller' && !empty($arrayfields['seller']['checked'])) {
+			$moduleseller->id = (int) $o->seller_id;
+			$moduleseller->nom = $o->seller;
+			print '<td class="tdoverflowmax150">'.($o->seller_id ? $moduleseller->getNomUrl(1) : '&nbsp;').'</td>';
+		}
+		if ($key == 'version' && !empty($arrayfields['version']['checked'])) {
+			print '<td>'.dol_escape_htmltag($o->version).'</td>';
+		}
+		if ($key == 'dolmin' && !empty($arrayfields['dolmin']['checked'])) {
+			print '<td>'.dol_escape_htmltag($o->dolmin).'</td>';
+		}
+		if ($key == 'dolmax' && !empty($arrayfields['dolmax']['checked'])) {
+			print '<td>'.dol_escape_htmltag($o->dolmax).'</td>';
+		}
+		if ($key == 'nb_errors' && !empty($arrayfields['nb_errors']['checked'])) {
+			print '<td class="center"><span class="badge badge-warning">'.((int) $o->nb_errors).'</span></td>';
+		}
+		if ($key == 'rules' && !empty($arrayfields['rules']['checked'])) {
+			print '<td>';
+			foreach ($o->failed_rules as $rLabel) {
+				print '<div class="marginbottomonly"><span class="badge badge-warning"><i class="fa fa-exclamation-triangle"></i> '.dol_escape_htmltag($rLabel).'</span></div>';
+			}
+			print '</td>';
+		}
+		if ($key == 'submitted' && !empty($arrayfields['submitted']['checked'])) {
+			$sub = $db->jdate($o->submitted);
+			print '<td>'.($sub ? dol_print_date($sub, 'dayhour') : '&nbsp;').'</td>';
+		}
 	}
 	if (!$conf->main_checkbox_left_column) {
 		print '<td class="nowrap center">';
