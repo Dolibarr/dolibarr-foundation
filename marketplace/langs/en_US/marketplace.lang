@@ -531,6 +531,7 @@ Warnings=warning(s)
 Detail=Detail
 Previous=Previous
 Next=Next
+GoToModuleAtPosition=Go to the module at this position in the list
 Language=Language
 ReasonQuickFill=Set the reason (sent to the seller in English):
 FillFromErrors=Fill with blocking errors
