@@ -230,6 +230,22 @@ function marketplaceExtra($product, $alias)
 }
 
 /**
+ * Tell if a package file name is the package of a theme (theme_mytheme-VERSION.zip, with VERSION = x, x.y or x.y.z).
+ * See rule C02 of doc/dolistore_rules.md.
+ *
+ * @param  string $filename File name of the package
+ * @return bool             True if the file name is a theme package
+ */
+function marketplaceIsThemePackage($filename)
+{
+	if (!is_scalar($filename)) {
+		return false;
+	}
+
+	return (bool) preg_match('/^theme_[a-z0-9_]+-[0-9]+(\.[0-9]+){0,2}\.zip$/i', (string) $filename);
+}
+
+/**
  * Read the Dolibarr module ID from the descriptor of a zip package.
  * The PHP files of the package are read as text, never executed.
  *
@@ -583,12 +599,16 @@ function marketplaceValidationChecks($db, $product)
 	}
 
 	// Module ID read from the package during submission. An unknown ID (not readable from the package) is a warning, not a blocking error.
+	// The check does not apply to a theme package (rule C08 of doc/dolistore_rules.md): a theme contains no module descriptor.
 	$moduleId = marketplaceExtra($product, 'moduleid');
 	$moduleIdValue = is_scalar($moduleId) ? (string) $moduleId : '';
-	if ($moduleIdValue === '') {
-		$add($langs->trans('CheckModuleId'), 'warning', $langs->trans('Unknown'));
-	} else {
-		$add($langs->trans('CheckModuleId'), marketplaceModuleIdIsValid($moduleId) ? 'ok' : 'error', dol_escape_htmltag($moduleIdValue), 'The module ID must be between 100000 and 499999.');
+	$isThemePackage = !empty($files['zips']) && marketplaceIsThemePackage($files['zips'][0]['name']);
+	if (!$isThemePackage) {
+		if ($moduleIdValue === '') {
+			$add($langs->trans('CheckModuleId'), 'warning', $langs->trans('Unknown'));
+		} else {
+			$add($langs->trans('CheckModuleId'), marketplaceModuleIdIsValid($moduleId) ? 'ok' : 'error', dol_escape_htmltag($moduleIdValue), 'The module ID must be between 100000 and 499999.');
+		}
 	}
 
 	// Dolibarr versions: min must not be greater than max (letters like "V" are ignored)

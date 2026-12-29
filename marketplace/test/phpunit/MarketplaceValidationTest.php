@@ -36,6 +36,23 @@ class MarketplaceValidationTest extends TestCase
 	}
 
 	/**
+	 * Test the detection of a theme package from its file name.
+	 *
+	 * @return void
+	 */
+	public function testIsThemePackage()
+	{
+		foreach (array('theme_cupertino-1.0.zip', 'theme_cupertino-1.zip', 'theme_cupertino-1.0.1.zip', 'theme_my_theme-2.1.zip', 'THEME_cupertino-1.0.ZIP') as $filename) {
+			$this->assertTrue(marketplaceIsThemePackage($filename), 'Theme package not detected: '.$filename);
+		}
+		foreach (array('module_cupertino-1.0.zip', 'module_mymodule-1.3.6.zip', 'moduleprestashop_mymodule-1.0.zip', 'theme_cupertino.zip', 'theme_cupertino-1.0.tar.gz', 'theme_cupertino-1.0.1.2.zip', 'theme_-1.0.zip', '') as $filename) {
+			$this->assertFalse(marketplaceIsThemePackage($filename), 'Theme package detected: '.$filename);
+		}
+		$this->assertFalse(marketplaceIsThemePackage(null));
+		$this->assertFalse(marketplaceIsThemePackage(array()));
+	}
+
+	/**
 	 * Test reading the module ID from a descriptor without executing it.
 	 *
 	 * @return void
