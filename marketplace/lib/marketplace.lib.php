@@ -669,15 +669,31 @@ function marketplaceValidationChecks($db, $product)
 		$add($langs->trans('CheckLaw'), 'error', marketplaceExtra($product, 'law'), 'The module violates the marketplace rules or the law.');
 	}
 
-	// Another marketplace article with exactly the same label (possible duplicate)
+	// Another marketplace article with exactly the same label (possible duplicate): blocking check.
+	// The detail shows a clickable link to each other module with the same label (10 shown at most).
 	$catIds = marketplaceGetCategoryIds($db);
 	if (!empty($catIds)) {
-		$sql = "SELECT COUNT(rowid) as nb FROM ".MAIN_DB_PREFIX."product WHERE rowid <> ".((int) $product->id);
+		$sql = "SELECT rowid FROM ".MAIN_DB_PREFIX."product WHERE rowid <> ".((int) $product->id);
 		$sql .= " AND label = '".$db->escape($product->label)."'";
 		$sql .= " AND rowid IN (SELECT cp.fk_product FROM ".MAIN_DB_PREFIX."categorie_product as cp WHERE cp.fk_categorie IN (".implode(',', array_map('intval', $catIds))."))";
+		$sql .= " ORDER BY rowid";
 		$resql = $db->query($sql);
-		if ($resql && ($obj = $db->fetch_object($resql)) && $obj->nb > 0) {
-			$add($langs->trans('CheckSameLabel'), 'warning', $obj->nb, 'Another module already uses the same name.');
+		if ($resql) {
+			$sameLabelIds = array();
+			while ($obj = $db->fetch_object($resql)) {
+				$sameLabelIds[] = (int) $obj->rowid;
+			}
+			if (count($sameLabelIds) > 0) {
+				require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
+				$sameLabelLinks = array();
+				foreach (array_slice($sameLabelIds, 0, 10) as $sameLabelId) {
+					$other = new Product($db);
+					if ($other->fetch($sameLabelId) > 0) {
+						$sameLabelLinks[] = $other->getNomUrl(1);
+					}
+				}
+				$add($langs->trans('CheckSameLabel'), 'error', implode(', ', $sameLabelLinks).(count($sameLabelIds) > 10 ? ', ...' : ''), 'Another module already uses the same name.');
+			}
 		}
 	}
 

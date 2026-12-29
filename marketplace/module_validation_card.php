@@ -296,10 +296,10 @@ foreach ($checks as $c) {
 		$nbWarn++;
 	}
 	if ($c['level'] != 'ok' && $c['reason'] !== '') {
-		// Include the detail (technical info like file name, count, versions) after the reason
+		// Include the detail (technical info like file name, count, versions) after the reason, stripped of HTML tags (it may contain links)
 		$text = '- '.$c['reason'];
 		if (isset($c['detail']) && trim((string) $c['detail']) !== '') {
-			$text .= ' ('.trim((string) $c['detail']).')';
+			$text .= ' ('.trim(dol_string_nohtmltag((string) $c['detail'])).')';
 		}
 		if ($c['level'] == 'error') {
 			$reasonsErr[] = $text;
