@@ -521,7 +521,7 @@ class MarketplaceAiAnalysis
 	 */
 	private function buildPrompt($product, $zip, $images, $tmpdir, $rules)
 	{
-		$maxlinks = getDolGlobalString('MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION', '10');
+		$maxlinks = getDolGlobalString('MARKETPLACE_MAX_EXTERNAL_LINKS_IN_DESCRIPTION', '8');
 
 		$prompt = "You are a reviewer of DoliStore, the marketplace of the external modules of the ERP CRM Dolibarr.\n";
 		$prompt .= "Check the module described into the sections MODULE PAGE, IMAGES, PACKAGE and FILES against each rule of the section RULES.\n";

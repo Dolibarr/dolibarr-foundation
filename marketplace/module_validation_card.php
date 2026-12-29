@@ -123,6 +123,14 @@ $urlCard = dol_buildpath('/marketplace/module_validation_card.php', 1).'?mode='.
 /*
  *  Actions
  */
+
+// Jump directly to the module at the given position in the list (position input of the navigation bar)
+$gotoPos = GETPOSTINT('goto');
+if ($gotoPos > 0 && $gotoPos <= count($ids)) {
+	header("Location: ".$urlCard.$ids[$gotoPos - 1]);
+	exit;
+}
+
 if ($action == 'update_extras' && $_SERVER['REQUEST_METHOD'] == 'POST') {
 	if (!$canValidate || !in_array($attribute, $editableExtraKeys, true)) {
 		accessforbidden();
@@ -288,10 +296,15 @@ foreach ($checks as $c) {
 		$nbWarn++;
 	}
 	if ($c['level'] != 'ok' && $c['reason'] !== '') {
+		// Include the detail (technical info like file name, count, versions) after the reason
+		$text = '- '.$c['reason'];
+		if (isset($c['detail']) && trim((string) $c['detail']) !== '') {
+			$text .= ' ('.trim((string) $c['detail']).')';
+		}
 		if ($c['level'] == 'error') {
-			$reasonsErr[] = '- '.$c['reason'];
+			$reasonsErr[] = $text;
 		} elseif ($c['level'] == 'warning') {
-			$reasonsWarn[] = '- '.$c['reason'];
+			$reasonsWarn[] = $text;
 		}
 	}
 }
@@ -307,9 +320,9 @@ if ($aiDetail !== '') {
 }
 foreach (marketplaceGetAiAnalysisIssues($report, array('blocking', 'warning')) as $issue) {
 	if ($issue['level'] == 'blocking') {
-		$reasonsErr[] = '- '.$issue['text'];
+		$reasonsErr[] = $issue['text'];
 	} else {
-		$reasonsWarn[] = '- '.$issue['text'];
+		$reasonsWarn[] = $issue['text'];
 	}
 }
 
@@ -361,6 +374,8 @@ print '<style>
 #mkt-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;margin-bottom:12px;background:var(--colorbacktitle1,#e9eaed);border:1px solid var(--colorbordertitle,#ccc);border-radius:4px}
 #mkt-nav .sep{border-left:1px solid #bbb;height:20px}
 #mkt-nav .mkt-navlink{margin:0 8px}
+#mkt-nav #mkt-nav-goto{display:flex;align-items:center;gap:4px;margin:0}
+#mkt-nav .mkt-nav-pos{width:55px;padding:1px 4px}
 .mkt-anchor{scroll-margin-top:60px}
 .mkt-cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
 .mkt-cols > div{min-width:0}
@@ -394,7 +409,18 @@ print '<div id="mkt-nav">';
 print '<a class="button smallpaddingimp" href="'.$urlList.'">'.img_picto('', 'back', 'class="pictofixedwidth"').$langs->trans("BackToList").'</a>';
 print '<span class="sep"></span>';
 print $prevId ? '<a class="button smallpaddingimp" href="'.$urlCard.$prevId.'">&laquo; '.$langs->trans("Previous").'</a>' : '<span class="button smallpaddingimp opacitymedium">&laquo; '.$langs->trans("Previous").'</span>';
-print '<b>'.($pos !== false ? ($pos + 1).' / '.count($ids) : '-').'</b>';
+// Position in the list into an input, to jump directly to another module of the list
+if ($pos !== false) {
+	print '<form method="GET" action="'.dolPrintHTMLForAttributeUrl(dol_buildpath('/marketplace/module_validation_card.php', 1)).'" id="mkt-nav-goto">';
+	print '<input type="hidden" name="id" value="'.$object->id.'">';
+	print '<input type="hidden" name="mode" value="'.dolPrintHTMLForAttribute($mode).'">';
+	print '<input type="number" name="goto" class="mkt-nav-pos" min="1" max="'.count($ids).'" value="'.($pos + 1).'" title="'.dolPrintHTMLForAttribute($langs->trans("GoToModuleAtPosition")).'">';
+	print '<span>/ '.count($ids).'</span>';
+	print '<button type="submit" class="button smallpaddingimp" title="'.dolPrintHTMLForAttribute($langs->trans("GoToModuleAtPosition")).'">'.img_picto($langs->trans("GoToModuleAtPosition"), 'fa-arrow-right').'</button>';
+	print '</form>';
+} else {
+	print '<b>-</b>';
+}
 print $nextId ? '<a class="button smallpaddingimp" href="'.$urlCard.$nextId.'">'.$langs->trans("Next").' &raquo;</a>' : '<span class="button smallpaddingimp opacitymedium">'.$langs->trans("Next").' &raquo;</span>';
 print '<span class="sep"></span>';
 foreach (array('mkt-infos' => 'Infos', 'mkt-files' => 'Files', 'mkt-desc' => 'Description', 'mkt-actions' => 'ModuleActions', 'mkt-checks' => 'ValidationChecks') as $anchor => $lab) {

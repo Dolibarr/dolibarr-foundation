@@ -666,7 +666,9 @@ function marketplaceValidationChecks($db, $product)
 
 /**
  * Extract issues from a decoded AI analysis report.
- * Each issue contains a text ready to be added to a refusal reason. Duplicate rule IDs and unknown IDs are ignored.
+ * Each issue contains a text ready to be added to a refusal reason, with the same level of detail as the
+ * "See detail" popup: rule code, label, detail, reason and evidence (file:line, excerpt).
+ * Duplicate rule IDs and unknown IDs are ignored.
  *
  * @param  mixed    $report Decoded AI analysis report
  * @param  string[] $levels Report sections to extract ('blocking' and/or 'warning')
@@ -686,6 +688,9 @@ function marketplaceGetAiAnalysisIssues($report, $levels)
 		}
 	}
 
+	// Rules with a penalty by anomaly (same regex as MarketplaceAiAnalysis::RULES_WITH_PENALTY_BY_ANOMALY_REGEX)
+	$byanomalyregex = '/^[A-Z]99$/';
+
 	$seen = array();
 	foreach ($levels as $level) {
 		if (empty($report[$level]) || !is_array($report[$level])) {
@@ -704,11 +709,37 @@ function marketplaceGetAiAnalysisIssues($report, $levels)
 			$label = (isset($check['label']) && is_scalar($check['label'])) ? trim((string) $check['label']) : '';
 			$detail = (isset($check['detail']) && is_scalar($check['detail'])) ? trim((string) $check['detail']) : '';
 			$reason = (isset($check['reason']) && is_scalar($check['reason'])) ? trim((string) $check['reason']) : '';
-			$text = trim($id.' '.$label);
+			$byanomaly = (bool) preg_match($byanomalyregex, $id);
+
+			// Build the complete text, mirroring MarketplaceAiAnalysis::formatCheck() but in plain text (without score points)
+			$text = '- '.$id.($label !== '' ? ' '.$label : '');
+			if ($detail !== '') {
+				$text .= ' ('.$detail.')';
+			}
 			if ($reason !== '') {
 				$text .= ': '.$reason;
-			} elseif ($detail !== '') {
-				$text .= ': '.$detail;
+			}
+			// Evidence items (file:line or field, with excerpt), limited like the HTML report (3 per check, 50 for rules Other)
+			$evidences = (isset($check['evidence']) && is_array($check['evidence'])) ? $check['evidence'] : array();
+			$i = 0;
+			foreach ($evidences as $ev) {
+				if ($i++ >= ($byanomaly ? 50 : 3)) {
+					break;
+				}
+				if (!is_array($ev)) {
+					continue;
+				}
+				$where = '';
+				if (!empty($ev['file']) && is_scalar($ev['file'])) {
+					$where = (string) $ev['file'].((!empty($ev['line']) && is_scalar($ev['line'])) ? ':'.(string) $ev['line'] : '');
+				} elseif (!empty($ev['field']) && is_scalar($ev['field'])) {
+					$where = (string) $ev['field'].((!empty($ev['lang']) && is_scalar($ev['lang'])) ? ' ('.(string) $ev['lang'].')' : '');
+				}
+				$excerpt = (!empty($ev['excerpt']) && is_scalar($ev['excerpt'])) ? dol_substr((string) $ev['excerpt'], 0, 200) : '';
+				if ($where === '' && $excerpt === '') {
+					continue;
+				}
+				$text .= "\n    ".$where.($where !== '' && $excerpt !== '' ? ': ' : '').$excerpt;
 			}
 			$issues[] = array('id' => $id, 'level' => $level, 'label' => $label, 'detail' => $detail, 'reason' => $reason, 'text' => $text);
 		}
