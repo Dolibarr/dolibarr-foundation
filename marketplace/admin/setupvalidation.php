@@ -80,7 +80,7 @@ $action = GETPOST('action', 'aZ09');
  * Actions
  */
 if ($action == 'save' && GETPOST('token') == newToken()) {
-	foreach (array('REFUSE', 'UNPUBLISH') as $t) {
+	foreach (array('VALIDATE', 'REFUSE', 'UNPUBLISH') as $t) {
 		dolibarr_set_const($db, 'MARKETPLACE_VALIDATION_MAIL_'.$t.'_SUBJECT', GETPOST('subject_'.$t, 'alphanohtml'), 'chaine', 0, '', $conf->entity);
 		dolibarr_set_const($db, 'MARKETPLACE_VALIDATION_MAIL_'.$t.'_BODY', GETPOST('body_'.$t, 'restricthtml'), 'chaine', 0, '', $conf->entity);
 	}
@@ -112,7 +112,7 @@ print '<form method="POST" action="'.$_SERVER["PHP_SELF"].'">';
 print '<input type="hidden" name="token" value="'.newToken().'">';
 print '<input type="hidden" name="action" value="save">';
 
-foreach (array('REFUSE' => 'MailTemplateRefuse', 'UNPUBLISH' => 'MailTemplateUnpublish') as $t => $title) {
+foreach (array('VALIDATE' => 'MailTemplateValidate', 'REFUSE' => 'MailTemplateRefuse', 'UNPUBLISH' => 'MailTemplateUnpublish') as $t => $title) {
 	$tpl = marketplaceGetMailTemplate(strtolower($t));
 	print load_fiche_titre($langs->trans($title), '', '');
 	print '<table class="noborder centpercent">';

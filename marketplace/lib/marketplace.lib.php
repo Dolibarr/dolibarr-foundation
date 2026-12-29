@@ -798,12 +798,16 @@ function marketplaceGetListIds($db, $mode)
  * Substitution keys available in subject and body:
  * __SELLER_NAME__, __MODULE_REF__, __MODULE_LABEL__, __REASON__
  *
- * @param  string $type 'refuse' (non-publication) or 'unpublish'
+ * @param  string $type 'validate', 'refuse' or 'unpublish'
  * @return array        Array with keys 'subject' and 'body'
  */
 function marketplaceGetMailTemplate($type)
 {
 	$defaults = array(
+		'validate' => array(
+			'subject' => 'Your module __MODULE_REF__ has been validated and is online',
+			'body' => "Hello __SELLER_NAME__,\n\nYour module \"__MODULE_LABEL__\" (__MODULE_REF__) has been validated and is online on dolistore. However, we want to inform you about errors or warnings our automatic control tool has reported to us, so you can fix them for the next version:\n\n__REASON__\n\nBest regards,\nThe marketplace team",
+		),
 		'refuse' => array(
 			'subject' => 'Your module __MODULE_REF__ was not published',
 			'body' => "Hello __SELLER_NAME__,\n\nThank you for submitting your module \"__MODULE_LABEL__\" (__MODULE_REF__).\nAfter review, we are unable to publish it for the following reason:\n\n__REASON__\n\nYou can fix this and submit it again.\n\nBest regards,\nThe marketplace team",
@@ -821,12 +825,12 @@ function marketplaceGetMailTemplate($type)
 }
 
 /**
- * Send the non-publication or unpublication email to the seller of a module.
+ * Send the validation email to the seller of a module.
  * The recipient is the first seller linked to the service. The email is sent in plain text.
  *
  * @param  DoliDB  $db      Database handler
  * @param  Product $product Product (service) object
- * @param  string  $type    'refuse' or 'unpublish' (selects the template)
+ * @param  string  $type    'validate', 'refuse' or 'unpublish' (selects the template)
  * @param  string  $reason  Reason inserted in the email (replaces __REASON__)
  * @return string           Empty string if the email was sent, error message otherwise
  */

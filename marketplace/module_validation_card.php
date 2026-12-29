@@ -216,6 +216,14 @@ if (in_array($action, array('validate', 'refuse', 'unpublish')) && $_SERVER['REQ
 			} else {
 				$object->setStatut(1, null, 'product', 'PRODUCT_MODIFY', 'tosell');
 				marketplaceLogValidationAction($db, $user, $object, 'MKT_VALIDATE', 'Module published: '.$object->ref);
+				if (GETPOSTINT('sendmail')) {
+					$err = marketplaceSendValidationMail($db, $object, $action, $reason);
+					if ($err) {
+						setEventMessages($langs->trans("MailNotSent").' : '.$err, null, 'warnings');
+					} else {
+						setEventMessages($langs->trans("MailSent"), null, 'mesgs');
+					}
+				}
 				setEventMessages($langs->trans("ModulePublished"), null, 'mesgs');
 			}
 		}
@@ -614,7 +622,7 @@ if ($canValidate) {
 	print '<tr class="oddeven"><td>';
 	print '<textarea id="mkt-reason" name="reason" class="centpercent" rows="6" maxlength="'.MARKETPLACE_REASON_MAXLENGTH.'" placeholder="'.dol_escape_htmltag($langs->trans("ReasonPlaceholder")).'">'.dol_escape_htmltag($reason, 0, 1).'</textarea>';
 	print '<div class="opacitymedium right"><span id="mkt-count">0</span>/'.MARKETPLACE_REASON_MAXLENGTH.'</div>';
-	print '<label><input type="checkbox" name="sendmail" value="1" checked> '.$langs->trans("SendEmailToSeller").'</label>';
+	print '<label><input type="checkbox" id="mkt-sendmail" name="sendmail" value="1"> '.$langs->trans("SendEmailToSeller").'</label>';
 	print '</td></tr>';
 
 	// Submit buttons: publish is disabled while a check is in error
@@ -632,7 +640,8 @@ if ($canValidate) {
 (function(){
 	var ta = document.getElementById("mkt-reason");
 	var cnt = document.getElementById("mkt-count");
-	function upd(){ cnt.textContent = ta.value.length; }
+	var sendmail = document.getElementById("mkt-sendmail");
+	function upd(){ cnt.textContent = ta.value.length; sendmail.checked = ta.value.trim() !== ""; }
 	ta.addEventListener("input", upd); upd();
 	document.querySelectorAll(".mkt-fill").forEach(function(b){
 		b.addEventListener("click", function(){

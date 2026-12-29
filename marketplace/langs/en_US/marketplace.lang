@@ -462,6 +462,7 @@ AutomaticChecksHelp=Number of blocking errors and of warnings found by the autom
 ModulesPendingValidation=Modules pending validation
 MarketPlaceSetupValidation=Validation
 MarketPlaceValidationMailHelp=Email templates sent to the seller. Available variables:
+MailTemplateValidate=Publication email
 MailTemplateRefuse=Non-publication email
 MailTemplateUnpublish=Unpublication email
 MailSubject=Subject
