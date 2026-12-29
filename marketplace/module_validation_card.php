@@ -288,10 +288,15 @@ foreach ($checks as $c) {
 		$nbWarn++;
 	}
 	if ($c['level'] != 'ok' && $c['reason'] !== '') {
+		// Include the detail (technical info like file name, count, versions) after the reason
+		$text = '- '.$c['reason'];
+		if (isset($c['detail']) && trim((string) $c['detail']) !== '') {
+			$text .= ' ('.trim((string) $c['detail']).')';
+		}
 		if ($c['level'] == 'error') {
-			$reasonsErr[] = '- '.$c['reason'];
+			$reasonsErr[] = $text;
 		} elseif ($c['level'] == 'warning') {
-			$reasonsWarn[] = '- '.$c['reason'];
+			$reasonsWarn[] = $text;
 		}
 	}
 }
@@ -307,9 +312,9 @@ if ($aiDetail !== '') {
 }
 foreach (marketplaceGetAiAnalysisIssues($report, array('blocking', 'warning')) as $issue) {
 	if ($issue['level'] == 'blocking') {
-		$reasonsErr[] = '- '.$issue['text'];
+		$reasonsErr[] = $issue['text'];
 	} else {
-		$reasonsWarn[] = '- '.$issue['text'];
+		$reasonsWarn[] = $issue['text'];
 	}
 }
 

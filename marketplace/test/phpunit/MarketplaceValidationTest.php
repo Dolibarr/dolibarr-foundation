@@ -115,13 +115,83 @@ class MarketplaceValidationTest extends TestCase
 
 		$issues = marketplaceGetAiAnalysisIssues($report, array('blocking', 'warning'));
 		$this->assertCount(3, $issues);
-		$this->assertSame('B01 Blocking rule: Fix blocking', $issues[0]['text']);
-		$this->assertSame('DUP Duplicate rule: First reason', $issues[1]['text']);
-		$this->assertSame('W01 Warning rule: Warning detail', $issues[2]['text']);
+		$this->assertSame('- B01 Blocking rule: Fix blocking', $issues[0]['text']);
+		$this->assertSame('- DUP Duplicate rule: First reason', $issues[1]['text']);
+		$this->assertSame('- W01 Warning rule (Warning detail)', $issues[2]['text']);
 
 		$blocking = marketplaceGetAiAnalysisIssues($report, array('blocking'));
 		$this->assertCount(2, $blocking);
 		$this->assertSame('blocking', $blocking[0]['level']);
+	}
+
+	/**
+	 * Test extraction of AI issues with detail, reason and evidence.
+	 *
+	 * @return void
+	 */
+	public function testGetAiAnalysisIssuesWithEvidence()
+	{
+		$report = array(
+			'blocking' => array('B01'),
+			'warning' => array('W01', 'X99'),
+			'checks' => array(
+				// Check with both detail and reason, and evidence with file/line
+				array(
+					'id' => 'B01',
+					'label' => 'Blocking rule',
+					'level' => 'error',
+					'detail' => 'Some detail',
+					'reason' => 'Fix this issue',
+					'evidence' => array(
+						array('file' => 'mymodule/core/modules/modMyModule.class.php', 'line' => 42, 'excerpt' => 'bad code here'),
+						array('field' => 'description', 'lang' => 'fr_FR', 'excerpt' => 'texte manquant'),
+					),
+				),
+				// Check with only detail (no reason)
+				array(
+					'id' => 'W01',
+					'label' => 'Warning rule',
+					'level' => 'warning',
+					'detail' => 'Warning detail',
+					'reason' => '',
+					'evidence' => array(
+						array('file' => 'README.md', 'excerpt' => 'short'),
+					),
+				),
+				// Rule Other (X99) with penalty by anomaly: up to 50 evidence items
+				array(
+					'id' => 'X99',
+					'label' => 'Other',
+					'level' => 'warning',
+					'detail' => '',
+					'reason' => 'Various anomalies',
+					'evidence' => array(
+						array('file' => 'file1.php', 'line' => 10, 'excerpt' => 'anomaly 1', 'level' => 'warning', 'penalty' => 3),
+						array('file' => 'file2.php', 'line' => 20, 'excerpt' => 'anomaly 2', 'level' => 'warning', 'penalty' => 5),
+					),
+				),
+			),
+		);
+
+		$issues = marketplaceGetAiAnalysisIssues($report, array('blocking', 'warning'));
+		$this->assertCount(3, $issues);
+
+		// B01: detail in parentheses, reason after colon, evidence on indented lines
+		$expectedB01 = '- B01 Blocking rule (Some detail): Fix this issue'
+			."\n    ".'mymodule/core/modules/modMyModule.class.php:42: bad code here'
+			."\n    ".'description (fr_FR): texte manquant';
+		$this->assertSame($expectedB01, $issues[0]['text']);
+
+		// W01: detail in parentheses, no reason, one evidence line
+		$expectedW01 = '- W01 Warning rule (Warning detail)'
+			."\n    ".'README.md: short';
+		$this->assertSame($expectedW01, $issues[1]['text']);
+
+		// X99: no detail, reason after colon, evidence lines (without score points)
+		$expectedX99 = '- X99 Other: Various anomalies'
+			."\n    ".'file1.php:10: anomaly 1'
+			."\n    ".'file2.php:20: anomaly 2';
+		$this->assertSame($expectedX99, $issues[2]['text']);
 	}
 
 	/**
