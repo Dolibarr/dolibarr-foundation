@@ -439,9 +439,7 @@ $urlEditProduct = DOL_URL_ROOT.'/product/card.php?id='.$object->id.'&action=edit
 $canEditProduct = $object->isService() ? $user->hasRight('service', 'creer') : $user->hasRight('produit', 'creer');
 print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-infos" class="mkt-anchor">'.$langs->trans("Infos").'</th>';
 print '<th class="right">'.($canEditProduct ? '<a href="'.dolPrintHTMLForAttributeUrl($urlEditProduct).'">'.img_picto($langs->trans("Modify"), 'edit').'</a>' : '').'</th></tr>';
-// Link to the product card built explicitly: getNomUrl() can be overridden by hooks (getNomUrl hook of productdao context) which may remove the <a href>
-$urlProductCard = dol_buildpath('/product/card.php', 1).'?id='.$object->id;
-print $row($langs->trans("Ref"), '<a href="'.dolPrintHTMLForAttributeUrl($urlProductCard).'">'.img_object('', $object->isService() ? 'service' : 'product', 'class="pictofixedwidth"').dol_escape_htmltag($object->ref).'</a>');
+print $row($langs->trans("Ref"), '<a href="'.DOL_URL_ROOT.'/product/card.php?id='.$object->id.'">'.dol_escape_htmltag($object->ref).'</a>');
 print $row($langs->trans("Label"), dol_escape_htmltag($object->label));
 print $row($langs->trans("Status"), $object->getLibStatut(5, 0));
 $sellerHtml = '';
