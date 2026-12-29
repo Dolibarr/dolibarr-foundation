@@ -146,7 +146,7 @@ Report format of the AI analysis (stored as structured JSON into the field *AI a
 | # | Check | Criterion | Severity | Verif. | Source |
 |---|-------|-----------|----------|--------|--------|
 | I01 | At least one image | At least one image (logo or screenshot) attached to the module. Only files in a format recognized by Dolibarr are counted (`image_format_supported()`: gif, jpg, jpeg, png, bmp, webp, xpm, xbm, avif; svg only if `MAIN_ALLOW_SVG_FILES_AS_IMAGES` is enabled). | Blocking | Auto | ToU S3-A, `CheckImage` |
-| I02 | Screenshot of the feature | At least one screenshot of the feature provided by the module. Recommended: a cover image and several screenshots. | Blocking | AI | ToU S3-A |
+| I02 | Screenshot of the feature | At least one screenshot of the feature provided by the module. Recommended: a cover image and several screenshots. | Blocking | Manual | ToU S3-A |
 | I03 | Logos and claims in images | The rules of F20 also apply to images: only the *Preferred Partner* logo by default, recognized certification logos case by case, no superlative or unverifiable claim. | Warning | AI | ToU S3-E |
 | I04 | Use of the Dolibarr / DoliStore brand | Compliance with the rules for using the Dolibarr / DoliStore name and brand. | Blocking | AI | ToU S3-B, S3-D |
 | I05 | Readability of the cover text | On the cover image, no text with a character height lower than 5% of the image height except if cover image is a screenshot (e.g. 32 px minimum for an image 630 px high). | Blocking | AI | DoliStore internal rule |
