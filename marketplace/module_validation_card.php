@@ -416,7 +416,7 @@ if ($pos !== false) {
 	print '<input type="hidden" name="mode" value="'.dolPrintHTMLForAttribute($mode).'">';
 	print '<input type="number" name="goto" class="mkt-nav-pos" min="1" max="'.count($ids).'" value="'.($pos + 1).'" title="'.dolPrintHTMLForAttribute($langs->trans("GoToModuleAtPosition")).'">';
 	print '<span>/ '.count($ids).'</span>';
-	print '<button type="submit" class="button smallpaddingimp" title="'.dolPrintHTMLForAttribute($langs->trans("GoToModuleAtPosition")).'">'.img_picto($langs->trans("GoToModuleAtPosition"), 'fa-arrow-right').'</button>';
+	print '<button type="submit" title="'.dolPrintHTMLForAttribute($langs->trans("GoToModuleAtPosition")).'">'.img_picto($langs->trans("GoToModuleAtPosition"), 'fa-arrow-right').'</button>';
 	print '</form>';
 } else {
 	print '<b>-</b>';
