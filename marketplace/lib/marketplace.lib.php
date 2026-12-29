@@ -669,30 +669,40 @@ function marketplaceValidationChecks($db, $product)
 		$add($langs->trans('CheckLaw'), 'error', marketplaceExtra($product, 'law'), 'The module violates the marketplace rules or the law.');
 	}
 
-	// Another marketplace article with exactly the same label (possible duplicate): blocking check.
-	// The detail shows a clickable link to each other module with the same label (10 shown at most).
+	// Another marketplace article with exactly the same label (possible duplicate): warning check (not blocking).
+	// The detail shows a clickable link to each other module with the same label (10 shown at most),
+	// suffixed with (older) or (newer) depending on the creation date compared to the current module.
 	$catIds = marketplaceGetCategoryIds($db);
 	if (!empty($catIds)) {
-		$sql = "SELECT rowid FROM ".MAIN_DB_PREFIX."product WHERE rowid <> ".((int) $product->id);
+		$sql = "SELECT rowid, datec FROM ".MAIN_DB_PREFIX."product WHERE rowid <> ".((int) $product->id);
 		$sql .= " AND label = '".$db->escape($product->label)."'";
 		$sql .= " AND rowid IN (SELECT cp.fk_product FROM ".MAIN_DB_PREFIX."categorie_product as cp WHERE cp.fk_categorie IN (".implode(',', array_map('intval', $catIds))."))";
 		$sql .= " ORDER BY rowid";
 		$resql = $db->query($sql);
 		if ($resql) {
-			$sameLabelIds = array();
+			$sameLabelProducts = array();
 			while ($obj = $db->fetch_object($resql)) {
-				$sameLabelIds[] = (int) $obj->rowid;
+				$sameLabelProducts[] = array('id' => (int) $obj->rowid, 'datec' => $db->jdate($obj->datec));
 			}
-			if (count($sameLabelIds) > 0) {
+			if (count($sameLabelProducts) > 0) {
 				require_once DOL_DOCUMENT_ROOT.'/product/class/product.class.php';
 				$sameLabelLinks = array();
-				foreach (array_slice($sameLabelIds, 0, 10) as $sameLabelId) {
+				foreach (array_slice($sameLabelProducts, 0, 10) as $sameLabelProduct) {
 					$other = new Product($db);
-					if ($other->fetch($sameLabelId) > 0) {
-						$sameLabelLinks[] = $other->getNomUrl(1);
+					if ($other->fetch($sameLabelProduct['id']) > 0) {
+						$link = $other->getNomUrl(1);
+						// Suffix with (older) or (newer) when creation dates can be compared
+						if (!empty($sameLabelProduct['datec']) && !empty($product->datec)) {
+							if ($sameLabelProduct['datec'] < $product->datec) {
+								$link .= ' ('.$langs->trans('Older').')';
+							} elseif ($sameLabelProduct['datec'] > $product->datec) {
+								$link .= ' ('.$langs->trans('Newer').')';
+							}
+						}
+						$sameLabelLinks[] = $link;
 					}
 				}
-				$add($langs->trans('CheckSameLabel'), 'error', implode(', ', $sameLabelLinks).(count($sameLabelIds) > 10 ? ', ...' : ''), 'Another module already uses the same name.');
+				$add($langs->trans('CheckSameLabel'), 'warning', implode(', ', $sameLabelLinks).(count($sameLabelProducts) > 10 ? ', ...' : ''), 'Another module already uses the same name.');
 			}
 		}
 	}
