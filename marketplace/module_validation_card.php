@@ -439,7 +439,7 @@ $urlEditProduct = DOL_URL_ROOT.'/product/card.php?id='.$object->id.'&action=edit
 $canEditProduct = $object->isService() ? $user->hasRight('service', 'creer') : $user->hasRight('produit', 'creer');
 print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-infos" class="mkt-anchor">'.$langs->trans("Infos").'</th>';
 print '<th class="right">'.($canEditProduct ? '<a href="'.dolPrintHTMLForAttributeUrl($urlEditProduct).'">'.img_picto($langs->trans("Modify"), 'edit').'</a>' : '').'</th></tr>';
-print $row($langs->trans("Ref"), '<a href="'.DOL_URL_ROOT.'/product/card.php?id='.$object->id.'">'.dol_escape_htmltag($object->ref).'</a>');
+print $row($langs->trans("Ref"), $object->getNomUrl(1));
 print $row($langs->trans("Label"), dol_escape_htmltag($object->label));
 print $row($langs->trans("Status"), $object->getLibStatut(5, 0));
 $sellerHtml = '';
@@ -745,7 +745,7 @@ $(document).ready(function() {
 print '<table class="noborder centpercent"><tr class="liste_titre"><th id="mkt-checks" class="mkt-anchor">'.$langs->trans("ValidationChecks").'</th><th class="right">'.$langs->trans("Detail").'</th></tr>';
 $icons = array('ok' => img_picto('', 'tick', 'class="pictofixedwidth"'), 'warning' => img_picto('', 'warning', 'class="pictofixedwidth"'), 'error' => img_picto('', 'error', 'class="pictofixedwidth"'));
 foreach ($checks as $c) {
-	print '<tr class="oddeven mkt-lvl-'.$c['level'].'"><td class="minwidth200">'.$icons[$c['level']].dol_escape_htmltag($c['label']).'</td><td class="right opacitymedium wordbreakall">'.dolPrintHTML($c['detail']).'</td></tr>';
+	print '<tr class="oddeven mkt-lvl-'.$c['level'].'"><td class="minwidth200">'.$icons[$c['level']].dol_escape_htmltag($c['label']).'</td><td class="right opacitymedium wordbreakall">'.(empty($c['detailishtml']) ? dolPrintHTML($c['detail']) : $c['detail']).'</td></tr>';
 }
 print '</table>';
 

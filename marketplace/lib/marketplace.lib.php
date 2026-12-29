@@ -526,14 +526,15 @@ function marketplaceCountExternalImages($html)
  * @return array            List of checks, each one is an array with keys:
  *                          'label' (translated), 'level' (ok|warning|error),
  *                          'detail' (short info shown on the right),
- *                          'reason' (English text proposed to the seller when the check fails)
+ *                          'reason' (English text proposed to the seller when the check fails),
+ *                          'detailishtml' (1 if 'detail' contains safe HTML to output without dolPrintHTML, 0 otherwise)
  */
 function marketplaceValidationChecks($db, $product)
 {
 	global $conf, $langs;
 	$checks = array();
-	$add = function ($label, $level, $detail = '', $reason = '') use (&$checks) {
-		$checks[] = array('label' => $label, 'level' => $level, 'detail' => $detail, 'reason' => $reason);
+	$add = function ($label, $level, $detail = '', $reason = '', $detailishtml = 0) use (&$checks) {
+		$checks[] = array('label' => $label, 'level' => $level, 'detail' => $detail, 'reason' => $reason, 'detailishtml' => $detailishtml);
 	};
 
 	$files = marketplaceGetFiles($product);
@@ -656,13 +657,13 @@ function marketplaceValidationChecks($db, $product)
 	if ($dupid > 0) {
 		$other = new Product($db);
 		if ($other->fetch($dupid) > 0) {
-			$add($langs->trans('CheckDuplicate'), 'warning', $other->getNomUrl(1), 'This module is declared as a copy of another module.');
+			$add($langs->trans('CheckDuplicate'), 'warning', $other->getNomUrl(1), 'This module is declared as a copy of another module.', 1);
 		}
 	}
 	if ($forkid > 0) {
 		$other = new Product($db);
 		if ($other->fetch($forkid) > 0) {
-			$add($langs->trans('CheckFork'), 'warning', $other->getNomUrl(1), 'This module is declared as a fork of another module.');
+			$add($langs->trans('CheckFork'), 'warning', $other->getNomUrl(1), 'This module is declared as a fork of another module.', 1);
 		}
 	}
 	if (marketplaceExtra($product, 'law') !== '') {
@@ -702,7 +703,7 @@ function marketplaceValidationChecks($db, $product)
 						$sameLabelLinks[] = $link;
 					}
 				}
-				$add($langs->trans('CheckSameLabel'), 'warning', implode(', ', $sameLabelLinks).(count($sameLabelProducts) > 10 ? ', ...' : ''), 'Another module already uses the same name.');
+				$add($langs->trans('CheckSameLabel'), 'warning', implode(', ', $sameLabelLinks).(count($sameLabelProducts) > 10 ? ', ...' : ''), 'Another module already uses the same name.', 1);
 			}
 		}
 	}
