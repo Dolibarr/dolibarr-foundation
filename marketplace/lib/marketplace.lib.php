@@ -710,7 +710,7 @@ function marketplaceValidationChecks($db, $product)
 					}
 				}
 				$levelSameLabel = $hasOlderDuplicate ? 'error' : 'warning';
-				$reasonSameLabel = $hasOlderDuplicate ? 'An older module already uses the same name: do not publish if you are a copy or change your name if it is an originale work' : 'Another module already uses the same name.';
+				$reasonSameLabel = $hasOlderDuplicate ? 'An older module already uses the same name: do not publish if you are a copy or change your name if it is an original work' : 'Another module already uses the same name.';
 				$add($langs->trans('CheckSameLabel'), $levelSameLabel, implode(', ', $sameLabelLinks).(count($sameLabelIds) > 10 ? ', ...' : ''), $reasonSameLabel, 1);
 			}
 		}
